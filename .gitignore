@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Experiment outputs (large / regenerable) — commit configs and summaries, not raw runs
+runs/
+outputs/
+*.log
+wandb/
+
+# Local caches / model weights
+.cache/
+*.gguf
+*.safetensors
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
