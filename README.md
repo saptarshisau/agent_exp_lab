@@ -10,7 +10,7 @@ The plan has two agents, built in stages:
 
 The anchor paper is AgentDebug ([arXiv:2509.25370](https://arxiv.org/abs/2509.25370)).
 
-**Status:** Task 1, Phase 1: selecting the reasoning SLM. No code yet.
+**Status:** Task 1, Phase 1: selecting the reasoning SLM. Ran ~ Hit 60%.
 
 ## Start here
 
