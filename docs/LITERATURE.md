@@ -1,7 +1,53 @@
 # Literature
 
-_Last updated: 2026-10-28._ Status key: **read** = abstract or paper checked this
+_Last updated: 2026-11-01._ Status key: **read** = abstract or paper checked this
 project · **recalled** = from prior knowledge, not yet re-verified · **to-read**.
+
+## Anchor paper: AgentDebug
+
+**Where LLM Agents Fail and How They Can Learn From Failures**, by Zhu et al., Sep 2025
+([arXiv:2509.25370](https://arxiv.org/abs/2509.25370)). Code:
+github.com/ulab-uiuc/AgentDebug ("will be available" at publication; not checked). Local
+copy: [`references/agentdebug-2509.25370.pdf`](references/agentdebug-2509.25370.pdf).
+Slides: [`references/agentdebug-presentation.pptx`](references/agentdebug-presentation.pptx).
+**Status: read in full (2026-11-01).**
+
+**Contributions:**
+- **AgentErrorTaxonomy:** 5 modules (memory, reflection, planning, action, system) and
+  17 error types.
+- **AgentErrorBench:** 200 failed trajectories (ALFWorld 100, WebShop 50, GAIA 50),
+  labelled step by step by 10 annotators. Agreement is κ = 0.55; the paper calls it
+  "substantial", but on the Landis–Koch scale it is moderate.
+- **AgentDebug:** analyse each step against the taxonomy, find the critical (earliest
+  root-cause) error, then give feedback and re-run from that step, up to 5 times.
+
+**Results** (Table 1 and Figures 5–6): critical-error detection with GPT-4.1 reaches 45.0%
+step accuracy vs 28.0% for direct prompting, and 24.3% vs 0.3% all-correct. On ALFWorld
+task success, GPT-4o-mini goes from 21 to 55, **Qwen3-8B from 48 to 74**, and
+Qwen3-Next-80B from 60 to 84.
+
+**Weaknesses found in our reading:**
+1. Stage 2 is described as counterfactual testing in §3.2, but Algorithm 1 and the
+   prompt use a single LLM judgement. The counterfactual-style search is the Brute Force
+   *baseline*, which scores worst at 12%.
+2. Several "best" results are ties. ALFWorld/Qwen3-8B: 74 vs Self-Refine 74. Fig 6
+   ALFWorld: 26 vs Self-Refine 26. Fig 6 GAIA: 14 vs Best-of-N 14.
+3. Reported numbers conflict: Table 1 gives 45.0/24.3, the Findings box 50.0/42.5, and
+   Fig 7b 42/32.
+4. Results come from a single run, with no seeds or confidence intervals. With n = 50,
+   one task changes the score by 2 points.
+5. The debugger (GPT-4.1) is stronger than the agents it debugs, so the gain may be
+   partly a stronger model's advice rather than self-debugging.
+6. Retries use the environment's success signal, which works as an oracle stopping rule.
+7. The root-cause-vs-fix-everything ablation claimed in the introduction isn't shown.
+
+**Relevance to us:** this is the closest prior work to the critic. Our design differs:
+a **small, fine-tuned** critic (not a prompted GPT-4.1) working on a **reasoning SLM's own
+thinking traces** (AgentDebug's agents use a modular memory/reflection/plan/action
+prompt). AgentDebug's taxonomy is a candidate starting point for labelling our
+failures, but Task 1 asks for a taxonomy grounded in our own evidence first.
+
+## Background: experience and memory for agents (from the earlier direction, D-002, now set aside)
 
 ## Matrix
 

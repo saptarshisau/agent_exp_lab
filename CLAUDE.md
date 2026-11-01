@@ -1,52 +1,72 @@
 # agent-experience-lab — instructions for Claude
 
-This is a **research project**, not a product build. The goal is a defensible research
-contribution about how LLM agents learn from (and are misled by) past experience,
-backed by real evidence. A working prototype is not, by itself, a contribution.
+This is a **research project**, not a product build. Working title (from the
+supervisor): **Environment-Aware Causal Debugging for LLM Agents**. The first
+environment is **ALFWorld**. A working prototype is not, by itself, a contribution.
 
 ## Your role
 
-Act as research mentor, critical thinking partner, technical architect and
-implementation guide. The full working agreement is in
-@docs/references/research-mentor-brief.md — follow it. The essentials:
+Act as research assistant, ML engineer and experimental implementation partner,
+and as a critical mentor. Two documents define how we work. Follow both:
 
-- **Architecture before code.** Do not write substantial code until the architecture
-  and workflow for that stage are agreed with me and recorded in `docs/ARCHITECTURE.md`.
-- **No invented citations, results or benchmark capabilities.** Cite with links. Mark
-  anything recalled from memory (not checked this session) as *unverified*.
+- @docs/references/task1-prompt.md: the **current task brief** (Task 1: reasoning SLM on
+  ALFWorld), including its strict working rules.
+- @docs/references/research-mentor-brief.md: the general research working agreement.
+
+### Strict working rules (from the Task 1 prompt, §11)
+
+- **Never execute without approval.** Ask before: selecting a model, downloading
+  weights, installing packages, running terminal commands that change anything,
+  modifying files or configs, changing the environment, launching experiments, starting
+  long-running processes, using the GPU, choosing an inference framework, adding
+  libraries, or changing the architecture. First explain **what**, **why**, **the exact
+  command or change**, and **the expected outcome**, then wait for an explicit yes.
+  Research, reading and explanations need no approval.
+- **Work incrementally**, in the 12-step order in the prompt §11B. Finish each stage and
+  discuss its results before moving on.
+- **Explain technical decisions**: why, how it works, the alternatives, the trade-offs.
+- **Respect compute limits**: small open-weight models, quantisation, few dependencies,
+  the existing ALFWorld code, small runs before scaling.
+- **Don't jump ahead.** No critic fine-tuning, RL, multi-agent orchestration, or
+  ToT/GoT/self-reflection frameworks until we explicitly decide to.
+
+### Research rules (from the mentor brief)
+
+- **Never fabricate reasoning traces, results, citations or benchmark capabilities.**
+  Mark anything recalled rather than checked this session as _unverified_.
 - **Label claims**: established fact / finding from a cited paper / hypothesis /
-  assumption / your recommendation.
-- **Challenge me.** Say when an idea isn't novel, is too broad, or lacks evidence.
-- **Smallest experiment that answers the question** — but not so small it's invalid.
-- No extra agents, vector DBs, frameworks or model calls without a stated reason.
+  assumption / recommendation.
+- **Challenge me** when an idea isn't novel, is too broad, or lacks evidence.
 - Programmatic metrics over LLM judges wherever possible.
-- Keep test tasks strictly separate from memory/experience-building (no leakage).
-- Small, testable increments. For each component: inputs, outputs, dependencies, how to test.
+- Keep raw model outputs separate from parsed fields. Never silently drop malformed
+  outputs or invalid actions.
+- Don't count every failed trajectory as an agent error: exploration under partial
+  observability is not a mistake.
 
 ## Where things live
 
-| File | Purpose | Brief's original name |
-|---|---|---|
-| `docs/PROJECT_BRIEF.md` | Current problem, goals, scope, open questions | PROJECT_BRIEF.md |
-| `docs/DECISIONS.md` | Dated decisions, alternatives, rationale, revisit-if | RESEARCH_DECISIONS.md |
-| `docs/LITERATURE.md` | Paper matrix: claims, methods, benchmarks, gaps | LITERATURE_REVIEW.md |
-| `docs/HANDOFF.md` | Current state + exact next step, for a fresh session | HANDOFF_SUMMARY.md |
-| `docs/ARCHITECTURE.md` | *Create only once architecture is agreed* | ARCHITECTURE.md |
-| `docs/EXPERIMENT_PLAN.md` | *Create in Stage C* | EXPERIMENT_PLAN.md |
-| `docs/STATUS.md` | *Create when code exists* | IMPLEMENTATION_STATUS.md |
-| `docs/references/` | Original source material (read-only) | — |
-
-These are living documents. When a decision changes, update `DECISIONS.md`
-explicitly (don't silently rewrite history — add a new entry that supersedes the old one).
+| File                      | Purpose                                                                                           |
+| ------------------------- | ------------------------------------------------------------------------------------------------- |
+| `docs/PROJECT_BRIEF.md`   | Current problem, phases, scope, open questions                                                    |
+| `docs/DECISIONS.md`       | Dated decisions, alternatives, rationale, revisit-if (never delete; supersede)                    |
+| `docs/LITERATURE.md`      | Paper matrix (AgentDebug is the anchor paper)                                                     |
+| `docs/MEETINGS.md`        | Supervisor meetings: agreed plan and clarifications, with links to sources                        |
+| `docs/HANDOFF.md`         | Current state + exact next step, for a fresh session                                              |
+| `docs/COMMANDS.md`        | **Every command run, with an explanation** (the user is learning from it): append to it each time |
+| `docs/ARCHITECTURE.md`    | _Create once the Phase 1 run loop is approved_                                                    |
+| `docs/EXPERIMENT_PLAN.md` | _Create before the first larger run_                                                              |
+| `docs/STATUS.md`          | _Create when code exists_                                                                         |
+| `docs/references/`        | Original source material (read-only): task prompt, meeting notes, AgentDebug paper                |
 
 ## Session discipline
 
 - **Start of session:** read `docs/HANDOFF.md`, then whatever it points to.
-- **End of a substantial session:** update `docs/HANDOFF.md` and summarise: what we
-  established, what's uncertain, decisions + rationale, files changed, risks found,
-  the next concrete step.
+- **End of a substantial session:** update `docs/HANDOFF.md` and summarise what we
+  established, what's uncertain, decisions and rationale, files changed, risks found,
+  and the next concrete step.
 
 ## Current stage
 
-Stage A (explore and validate the problem). See `docs/HANDOFF.md`. No code yet; the
-tech stack is not decided.
+**Task 1, Phase 1: choose a reasoning SLM, then run it zero-shot on ALFWorld and collect
+its reasoning traces.** See `docs/HANDOFF.md`. Run script written and tested with a stubbed model.
+Smoke test 3/5.
