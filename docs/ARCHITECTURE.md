@@ -1,6 +1,6 @@
 # Architecture
 
-_Last updated: 2026-11-01 · Covers **Phase 1 only** (main reasoning agent). The critic is
+_Last updated: 2026-11-02 · Covers **Phase 1 only** (main reasoning agent). The critic is
 designed later, after we've looked at Phase 1 results._
 
 ## Phase 1: reasoning SLM on ALFWorld
@@ -31,7 +31,7 @@ study its failures later.
 | **Task selector** (`select_games`) | split, n, seed → list of game files | Cycles through the 6 task types so a small run sees a range; deterministic per seed | A small n under-represents types; with n=5, `pick_two_obj` is skipped |
 | **Environment** (`make_env`) | game file → observations, `admissible_commands`, `won` | None. ALFWorld's own wrappers (`AlfredDemangler`, `AlfredInfos`), text-only | Invalid actions return "Nothing happens." with no further detail |
 | **Prompt builder** | task, initial observation, history, current observation, admissible actions → user message | Shows **all** past steps by default (`--history-window 0`). Past *thinking* is **not** fed back, only actions and observations | Long histories in failed 50-step episodes grow the prompt |
-| **Model call** (Ollama `/api/chat`) | system + user message → `thinking`, `content`, token counts | `think: true`; default sampling from the model's Ollama config; fixed `seed`; `num_ctx` 16384 | Slow (about 40 s per step); thinking could hit the context limit (`done_reason` is logged) |
+| **Model call** (Ollama `/api/chat`) | system + user message → `thinking`, `content`, token counts | `think: true`; default sampling from the model's Ollama config; fixed `seed`; `num_ctx` 16384 | Slow (65 s per step on average in run 2); thinking could hit the context limit (`done_reason` is logged) |
 | **Action parser** | `content` → action string | First non-empty line, minus quotes/backticks/full stop. **No fuzzy matching** to admissible actions | A model that wraps its answer in prose will look "invalid". That's intended; we study it |
 | **Recorder** | everything above → JSON per task | Saves after each step, so a crash loses nothing | Files can be large: thinking traces are thousands of characters per step |
 
@@ -75,5 +75,7 @@ GitHub.
 - The episode loop works with a **stubbed model**: valid, invalid and empty answers are
   recorded correctly, and invalid actions get "Nothing happens.". This test caught a bug
   where the room layout dropped out of the prompt after step 1; it's fixed.
-- **Not yet tested:** a real model run, and the `won = True` path. The smoke test covers
-  both.
+- **Real runs:** a smoke test (5 tasks) and run 2 (20 tasks, 526 steps). Successes (`won = True`),
+  failures, invalid actions and the step limit all logged correctly. Thinking traces were
+  present at every step. A 2-minute sleep (lid closed) only inflated `duration_s`; use
+  `model_duration_s` for timing.

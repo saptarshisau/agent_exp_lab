@@ -1,6 +1,6 @@
 # Project Brief
 
-_Last updated: 2026-11-01 · Task 1, Phase 1 (choose a reasoning SLM)_
+_Last updated: 2026-11-02 · Task 1, Phase 1: runs done, failure analysis next_
 
 ## Working title
 
@@ -36,18 +36,18 @@ agent. That isn't in scope yet.
 
 | # | Phase | Status |
 |---|---|---|
-| 1 | Select a reasoning SLM (**approval needed**) | **In progress** |
-| 2 | Prepare ALFWorld: understand its interface and reuse the existing code | Not started |
-| 3 | Run the SLM zero-shot in a plain loop: observe → think → act. No ToT/GoT/reflection | Not started |
-| 4 | Collect traces and trajectories: raw outputs kept separate from parsed fields; log invalid actions, errors, time, tokens | Not started |
-| 5 | Evaluate: success rate, steps, invalid actions, time, tokens; plus trace quality (present at every step? consistent with the action? loops?) | Not started |
-| 6 | Failure analysis: build a taxonomy from real evidence and separate exploration from mistakes | Not started |
+| 1 | Select a reasoning SLM (**approval needed**) | **Done**: Qwen3-4B (D-005) |
+| 2 | Prepare ALFWorld: understand its interface and reuse the existing code | **Done** |
+| 3 | Run the SLM zero-shot in a plain loop: observe → think → act. No ToT/GoT/reflection | **Done**: 5-task smoke test + 20-task run |
+| 4 | Collect traces and trajectories: raw outputs kept separate from parsed fields; log invalid actions, errors, time, tokens | **Done** (526 steps, all with traces) |
+| 5 | Evaluate: success rate, steps, invalid actions, time, tokens; plus trace quality (present at every step? consistent with the action? loops?) | **Done** for run 2: 13/20 ([results](results/run2-20tasks-50steps.md)) |
+| 6 | Failure analysis: build a taxonomy from real evidence and separate exploration from mistakes | **Draft**: 7 failures read; rubric still needed |
 | — | Critic SLM fine-tuning | **Not now** |
 
-## Today's goal (2026-11-01)
+## Current goal (2026-11-02)
 
-Choose the SLM quickly, without spending hours on selection. Run it on a **small number of
-ALFWorld tasks**, then look at the reasoning traces we get.
+Turn the run-2 failure patterns into a written labelling rubric. Decide how much more data
+(tasks, seeds) is needed before Phase 2 (critic).
 
 ## Constraints
 
@@ -68,11 +68,12 @@ structure and task split. See [`LITERATURE.md`](LITERATURE.md).
 
 ## Open questions
 
-1. Which ALFWorld split do we use: `valid_unseen` (134 games, the usual test split) or
-   `valid_seen`? How many tasks go in the first run? Proposal: 5 tasks for the smoke test,
-   then about 20.
-2. What step limit per task? ALFWorld work commonly uses about 50 steps *(unverified;
-   check)*.
-3. Is the critic's eventual training data allowed to come from the same split we report
+1. ~~Split and number of tasks~~: settled for now as `valid_unseen` with 5 tasks, then 20 (D-006).
+2. ~~Step limit~~: settled at 50 (D-006). Going from 30 to 50 rescued no failures.
+3. Ollama with a fixed seed is nearly deterministic, so how many seeds do we need to measure
+   variance?
+4. The critic needs far more than 7 failures. Should its training data come from the `train`
+   split (3,553 games), keeping `valid_unseen` for testing?
+5. Is the critic's eventual training data allowed to come from the same split we report
    the main agent on? Probably not, if we later test the critic. Decide before the larger
    runs.

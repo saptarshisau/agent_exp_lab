@@ -3,6 +3,7 @@
 Research project: **Environment-Aware Causal Debugging for LLM Agents** (working title).
 
 The plan has two agents, built in stages:
+
 1. **Main agent:** a pretrained, reasoning-capable small language model (SLM) runs ALFWorld
    tasks zero-shot. We record its reasoning traces and full trajectories.
 2. **Critic agent** (later): a separate, possibly smaller model, fine-tuned on the main
@@ -10,7 +11,9 @@ The plan has two agents, built in stages:
 
 The anchor paper is AgentDebug ([arXiv:2509.25370](https://arxiv.org/abs/2509.25370)).
 
-**Status:** Task 1, Phase 1: selecting the reasoning SLM. Ran ~ Hit 60%.
+**Status:** Task 1, Phase 1. Main agent: Qwen3-4B (Ollama, thinking mode). Runner:
+`src/run_alfworld.py`. Run 2: 13/20 ALFWorld tasks succeeded, with thinking traces captured
+at every step ([results](docs/results/run2-20tasks-50steps.md)).
 
 ## Start here
 

@@ -53,8 +53,9 @@ and as a critical mentor. Two documents define how we work. Follow both:
 | `docs/MEETINGS.md`        | Supervisor meetings: agreed plan and clarifications, with links to sources                        |
 | `docs/HANDOFF.md`         | Current state + exact next step, for a fresh session                                              |
 | `docs/COMMANDS.md`        | **Every command run, with an explanation** (the user is learning from it): append to it each time |
-| `docs/ARCHITECTURE.md`    | _Create once the Phase 1 run loop is approved_                                                    |
-| `docs/EXPERIMENT_PLAN.md` | _Create before the first larger run_                                                              |
+| `docs/ARCHITECTURE.md`    | Phase 1 run loop: components, data flow, trajectory format                                       |
+| `docs/results/`           | One write-up per run (the raw `runs/` stay git-ignored)                                           |
+| `docs/EXPERIMENT_PLAN.md` | _Create before any run meant to produce critic training data_                                   |
 | `docs/STATUS.md`          | _Create when code exists_                                                                         |
 | `docs/references/`        | Original source material (read-only): task prompt, meeting notes, AgentDebug paper                |
 
@@ -68,5 +69,5 @@ and as a critical mentor. Two documents define how we work. Follow both:
 ## Current stage
 
 **Task 1, Phase 1: choose a reasoning SLM, then run it zero-shot on ALFWorld and collect
-its reasoning traces.** See `docs/HANDOFF.md`. Run script written and tested with a stubbed model.
-Smoke test 3/5.
+its reasoning traces.** See `docs/HANDOFF.md`. `src/run_alfworld.py` works. Smoke test: 3/5.
+Run 2 (20 tasks, 50 steps): 13/20, see `docs/results/`. Next: failure rubric, then an experiment plan.

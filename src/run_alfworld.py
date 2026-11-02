@@ -6,7 +6,7 @@ said back. Nothing is corrected or dropped: invalid or empty answers are logged 
 
 Usage (from the repo root):
     .venv/bin/python src/run_alfworld.py --list              # show which games would run
-    .venv/bin/python src/run_alfworld.py --n-tasks 5         # run them
+    .venv/bin/python src/run_alfworld.py                     # run 20 tasks, max 50 steps each
 See docs/ARCHITECTURE.md for the design and docs/COMMANDS.md for step-by-step instructions.
 """
 
@@ -254,7 +254,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--model", default="qwen3:4b")
     p.add_argument("--split", default="valid_unseen", choices=["train", "valid_seen", "valid_unseen"])
-    p.add_argument("--n-tasks", type=int, default=5)
+    p.add_argument("--n-tasks", type=int, default=20)
     p.add_argument("--max-steps", type=int, default=50)
     p.add_argument("--history-window", type=int, default=0, help="past steps shown to the model; 0 = all")
     p.add_argument("--num-ctx", type=int, default=16384, help="Ollama context size (tokens)")

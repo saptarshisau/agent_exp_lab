@@ -222,7 +222,7 @@ Replace `<folder>` with the name from `ls runs/`.
 ### Useful options (for later)
 | Option | Meaning | Default |
 |---|---|---|
-| `--n-tasks N` | how many games | 5 |
+| `--n-tasks N` | how many games | 20 (was 5 until D-006) |
 | `--max-steps N` | step limit per game | 50 |
 | `--model NAME` | Ollama model, e.g. `qwen3:8b` | `qwen3:4b` |
 | `--history-window N` | past steps shown to the model (0 = all) | 0 |
@@ -289,3 +289,96 @@ tj = json.load(open(os.path.join(os.path.dirname(d['game_file']), 'traj_data.jso
 [h['discrete_action'] for h in tj['plan']['high_pddl']]
 ```
 This is used **only for analysis**; the agent never sees it.
+
+---
+
+## 2026-11-01 · Second run: 20 tasks, 50 steps (D-006)
+
+Changed by Claude: the default `--n-tasks` is now 20 (one line in `src/run_alfworld.py`),
+checked with `py_compile` and `--list`.
+
+```bash
+sed -i '' 's/default=5)/default=20)/' src/run_alfworld.py
+```
+`sed` (stream editor) edits text in place; `s/old/new/` replaces the first match on each
+line. On macOS, `-i ''` means "edit the file in place without making a backup copy". On
+Linux it's just `-i`.
+
+### ▶ How to run it yourself
+Plug in the charger and keep the lid open. The run takes about **12–15 hours**, so start
+it in the evening.
+
+```bash
+source .venv/bin/activate
+python src/run_alfworld.py --list
+caffeinate -i python -u src/run_alfworld.py --out runs/20tasks-50steps 2>&1 | tee runs/20tasks-50steps/console.log
+```
+- `caffeinate -i` is a macOS tool that stops the Mac going to sleep while the command
+  after it is running. It ends by itself when the run finishes.
+- `2>&1` sends error messages (stream 2) to the same place as normal output (stream 1),
+  so errors are captured too.
+- `| tee file` shows the output on screen **and** saves a copy to a file, so if something
+  crashes overnight you can read what happened. The file is in `runs/`, so git ignores it.
+
+Check progress from a second terminal tab while it runs:
+```bash
+ls runs/
+tail -n 5 runs/console-20tasks.log
+```
+`tail -n 5` shows the last 5 lines of a file. Add `-f` (`tail -f`) to keep following new
+lines live; press Ctrl+C to stop following, which **doesn't** stop the run.
+
+**Lesson learned (2026-11-01):** with `| tee`, the terminal stayed blank and `console.log`
+stayed at 0 bytes, even though the run was working. Python **buffers** its output when it
+goes into a pipe instead of a terminal: it saves up about 8 KB before writing anything.
+`python -u` (*unbuffered*) prints each line immediately. To check progress without the
+console, read the task files:
+```bash
+python -c "import json,glob; [print(f[-13:], (d:=json.load(open(f)))['task_type'], d['final_status'], d['total_steps']) for f in sorted(glob.glob('runs/20tasks-50steps/task_*.json'))]"
+```
+
+---
+
+## 2026-11-02 · Checking the run after the lid was closed (run by Claude, read-only)
+
+```bash
+ps aux | grep -E "run_alfworld|caffeinate" | grep -v grep
+```
+`ps aux` lists every running process. `grep` keeps only the lines we care about, and
+`grep -v grep` removes the grep command's own line. If the Python process is listed, the
+run is still alive.
+
+```bash
+pmset -g log | grep -E " Sleep | Wake " | tail -6
+```
+`pmset` is macOS's power-management tool, and `-g log` prints its history. Result: the
+lid close caused a **Clamshell Sleep at 02:09:01, and the Mac woke at 02:11:13**. The run
+simply **paused for about 2 minutes and carried on**. Sleep freezes processes; it doesn't
+kill them. The Ollama call that was in progress survived because our timeout is 900 s.
+
+```bash
+pmset -g assertions
+```
+Shows which programs are currently preventing sleep, for example `caffeinate`.
+
+Effect on the data: task 15, step 20 has `duration_s` 249 s but `model_duration_s` 119 s.
+The roughly 130 s gap is the sleep. **For speed analysis, use `model_duration_s`, not
+wall time.**
+
+---
+
+## 2026-11-02 · Analysing run 2 (run by Claude, read-only)
+
+Three throwaway `python3 - <<'EOF' … EOF` heredoc scripts read the JSON logs:
+1. **Summary:** success per task type (`collections.defaultdict`), invalid-action and
+   missing-thinking counts, `done_reason` counts, and mean `model_duration_s`.
+2. **Failures:** for each failed task, the target object and receptacle from the game's
+   `traj_data.json` (`pddl_params['object_target']`). It also reports the first step where
+   the target appears in an observation (a regex like `soapbar \d`), whether it was ever
+   taken, places visited vs places listed in the first observation, and distinct actions
+   in the last 20 steps (a simple loop measure).
+3. **Determinism:** compares run 2's first 5 tasks with the smoke test, action by action
+   and thinking by thinking (`zip` over the two step lists).
+
+The write-up is in `docs/results/run2-20tasks-50steps.md`. `traj_data.json` is read **only
+for analysis**; the agent never sees it.

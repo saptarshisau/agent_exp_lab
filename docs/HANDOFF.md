@@ -1,12 +1,12 @@
 # Handoff
 
-_Last updated: 2026-11-01_
+_Last updated: 2026-11-02_
 
 ## Where we are
-**Task 1: first smoke test done (3/5 succeeded); traces inspected.** The project follows the supervisor's
+**Task 1: smoke test (3/5) and run 2 (13/20) done; failures analysed.** The project follows the supervisor's
 plan, **Environment-Aware Causal Debugging for LLM Agents**: a reasoning SLM runs
 zero-shot on ALFWorld and we collect its thinking traces. Later, a separate small critic
-is fine-tuned on its failures. See D-003 to D-005 in `DECISIONS.md` and `MEETINGS.md`.
+is fine-tuned on its failures. See D-003 to D-006 in `DECISIONS.md` and `MEETINGS.md`.
 
 ## Must-read for a new session
 1. `references/task1-prompt.md`: the task brief and its **strict approval rules** (§11).
@@ -52,11 +52,20 @@ Observations (from this run only, n=5, so these are not findings):
 - About 25–80k output tokens per task and about 35 min for a 30-step failure.
 
 ## Uncertain
-- **Speed.** At about 40 s per step, a 50-step failed task takes about 30 minutes, so a 5-task smoke
-  test could take 1–2 hours.
-- Whether Qwen3-4B's thinking stays sensible as the history grows.
+- **Speed:** 65 s per step on average; a 20-task run takes about 9.5 h of model time.
+- Whether the failure categories hold up under a written rubric and a second labeller.
+- Variance: with one fixed seed the runs are nearly deterministic.
+
+## Run 2 done (`runs/20tasks-50steps/`): **13/20 succeeded (65%)**
+Full analysis: [`results/run2-20tasks-50steps.md`](results/run2-20tasks-50steps.md).
+In brief: 9 invalid actions in 526 steps, all state hallucinations; 0 missing traces. 7 failures:
+3 saw the target and didn't act on it (task-semantics), 2 never found it (exploration),
+2 picked up the wrong object, and 6 of 7 ended in loops. Fixed seed → identical actions to the smoke
+test, so 30→50 steps rescued nothing.
 
 ## Exact next step
-1. Decide the next run with the user: the step limit (30 vs 50; the heat failure may just be
-   the cap), the number of tasks (about 20, all 6 types) and whether to commit first.
-2. Write `docs/EXPERIMENT_PLAN.md` before that larger run.
+1. Discuss the results with the user and the supervisor. Decide how to turn the failure
+   patterns into a **labelling rubric** for the critic's training data.
+2. Decide whether we need more data (more tasks or seeds) before Phase 2, and write
+   `docs/EXPERIMENT_PLAN.md`.
+3. Back up `runs/` (it's git-ignored and holds the only copy).

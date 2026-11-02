@@ -5,6 +5,20 @@ supersedes the old one and explains why.
 
 ---
 
+### D-006 · 2026-11-01 · Second run: 20 tasks, 50 steps
+- **Decision:** The script's default is now `--n-tasks 20`. `--max-steps` stays at 50. The
+  smoke test used 30.
+- **Why:** The smoke test (3/5) showed the pipeline works. 5 tasks is too few to say
+  anything, and `pick_two_obj` hadn't run yet. A 50-step limit gives exploration failures
+  (like the heat/apple task, which hit 30 steps without visiting the garbagecan) room to
+  finish. It's also the limit commonly used in LLM ALFWorld work (*unverified*).
+- **Notes:** With seed 0, the first 5 games are the smoke-test games, so we also get a
+  30 vs 50 comparison on them. The split comes out as 4 pick_and_place, 4 look_at and 3
+  each of clean/heat/cool/pick_two. valid_unseen draws on only a few rooms (308, 424, 10,
+  219), and some games are near-duplicates (e.g. two pick_two SoapBar→GarbageCan-424 trials).
+- **Revisit if:** The run takes too long to repeat. The estimate is about 12–15 h at about
+  70–80 s per step.
+
 ### D-005 · 2026-11-01 · Main agent: Qwen3-4B via Ollama; ALFWorld text-only in a Python 3.11 venv
 - **Decision:** Use `qwen3:4b` (4-bit, 2.5 GB) served by Ollama with `think: true`. Install
   ALFWorld text-only (`pip install alfworld`, not `[full]`) in `.venv` with Python 3.11.
