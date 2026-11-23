@@ -5,6 +5,46 @@ supersedes the old one and explains why.
 
 ---
 
+### D-010 · 2026-11-21 · Fix the E1 loop rule (labeller v0.4.1); taxonomy unchanged
+- **Decision:** E1 = the same (action, response) pair for the 3rd+ time *in a row with no progress between
+  occurrences* (the streak resets when the plan is shorter than after the previous occurrence). It moved
+  from the replay loop to `finish()`, so `--reclassify` applies it without replay. All 207 games relabelled.
+- **Why:** v0.4 compared with the plan length at the pair's *first* occurrence; after any progress a later
+  loop was never flagged (game 146: 50 looping steps, all OK). Found in the batch-5 R review.
+- **Effect:** 501 OK -> E1, 2 E1 -> OK (game 153: a real step of progress resets the streak); no E2-E6/R
+  change. First error moved in 3 games (044, 076 two steps earlier; 146 None -> E1@9). Label-check-50 items
+  unchanged. Backup of v0.4 labels: runs/labels/train-300-v0.4-backup/. The oracle test (done) used v0.4 E1.
+- **Revisit if:** the hand check shows E1 false positives (e.g. legitimate re-checks counted as loops).
+
+### D-009 · 2026-11-18 · Freeze the error taxonomy at labeller v0.4
+- **Decision:** No new label types after batch 3. E1-E6 + E2/NO_ACTION/R/OK stay as in v0.4.
+- **Why:** Two batches in a row (26-50, 51-76) with no new repeating R pattern. The batch-3 R steps (games
+  51, 58) are consequences of an earlier E6/E3, which is already the first error.
+- **Revisit if:** A later batch shows a new pattern in several games that is not downstream of an earlier error.
+
+### D-008 · 2026-11-15 · Add E6 "skipped transformation" to the labeller (v0.4)
+- **Decision:** New label E6: in a clean/heat/cool task, the agent puts the target in the goal
+  receptacle before transforming it. The pilot's "carrying the wrong object" pattern is not
+  given its own type.
+- **Why:** The batch-1 R review (train games 1–27) found 5 of 6 R steps follow this pattern,
+  in 4 games. The wrong-object pattern always follows an E3, which is already the first error.
+- **Alternatives considered:** Wait for more data (rejected: the pattern is clear and the
+  rule is exact). Merge into E5 (rejected: E5 is a missed goal action; this is the opposite,
+  a goal action taken too early).
+- **Revisit if:** The batch-2 R review finds another repeating pattern (add E7, agreed with
+  the user), or E6 fires where the transformation was actually done.
+
+### D-007 · 2026-11-14 · Phase 2 train-run collection started (plan v2)
+- **Decision:** Run the frozen agent on 300 train games (`runs/train-300/`): 50 per task type,
+  `--seed 0` picks the games, `--sample-seed 0`. The agent setup is frozen: qwen3:4b, the
+  system prompt in the script, 50 steps, full history, num_ctx 16384, think=true.
+  The runner now has `--resume` and a separate `--sample-seed`.
+- **Why:** The user approved starting the collection before the supervisor signs off on v2.
+  Train runs are needed for every v2 critic (C1, C2, B4), whatever the final framing.
+  300 unique games give more rooms than 150 games × 2 seeds.
+- **Revisit if:** The supervisor changes plan v2, or the critic needs repeated runs per game
+  (then add `--sample-seed 1`).
+
 ### D-006 · 2026-11-01 · Second run: 20 tasks, 50 steps
 - **Decision:** The script's default is now `--n-tasks 20`. `--max-steps` stays at 50. The
   smoke test used 30.

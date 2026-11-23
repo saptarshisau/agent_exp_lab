@@ -47,6 +47,42 @@ thinking traces** (AgentDebug's agents use a modular memory/reflection/plan/acti
 prompt). AgentDebug's taxonomy is a candidate starting point for labelling our
 failures, but Task 1 asks for a taxonomy grounded in our own evidence first.
 
+## Phase 2 related work: critics, step labels, small verifiers (checked 2026-11-08)
+
+Sources: arXiv abstract pages and HTML full text, read this session. Values marked † came
+from partly truncated full text, so re-check them against the PDF before quoting.
+"Not stated" means we didn't find it in the text we read.
+
+| Paper | Critic / labeller | Labels from | Reads agent's thinking? | ALFWorld | Key result |
+|---|---|---|---|---|---|
+| **The Intervention Paradox** ([2602.03338](https://arxiv.org/abs/2602.03338), Vasudev et al., Feb 2026) | **Qwen3-0.6B, LoRA r16**; outputs a failure probability; intervenes by ROLLBACK or a generic warning | **Trajectory outcome** (success/failure), trained on HotPotQA + GAIA | Not stated; no ablation | Zero-shot transfer; Qwen3-8B agent | AUROC 0.936, but interventions **barely help or hurt**: ALFWorld +2.8 pp; −26 pp on one model. Disruption rates 0.15–0.35† |
+| **Steer, Don't Solve** ([2606.21811](https://arxiv.org/abs/2606.21811), Gandhi et al., CMU, Jun 2026) | Qwen3-4B / 8B critic, SFT (+DPO), every k steps; 12 error categories + high-level guidance | Claude-Opus teacher critiques (LLM) | Not stated | No (SWE-bench) | Frozen large coding agents +5.6–16.0 pp |
+| **ACCORD** ([2606.16432](https://arxiv.org/abs/2606.16432), Jiang et al., Jun 2026) | Training-free prompted "grounding agent" | ALFWorld failure analysis: **rule-based string-matching decision tree**† over 30 failed runs | Not stated | Yes, 109 unseen tasks | Failure classes `target_never_seen`, `inventory_blocked`, `skipped_processing`, `put_phase_failed`†; counts *not exploring* as a failure. GPT-5-mini 70.6 → 78.0† |
+| **Verifiable Process Rewards** ([2605.10325](https://arxiv.org/abs/2605.10325), Yuan et al., Tsinghua) | No critic: a **task oracle** scores each action (+1 in oracle set, 0 legal, −1 illegal); trains the policy with RL | Oracle (BFS, solver) | Explicitly not | Out-of-distribution evaluation only | Qwen3-4B; Sokoban SR 5.2 → 28.4 |
+| **Agent Error Dataset** ([2609.40111](https://arxiv.org/abs/2609.40111), Zhu et al., Sep 2026) | Qwen3-8B SFT diagnoser (step + explanation + correction) | LLM-judge consensus (AgentDebug-style) + human audit | Not stated (input: action-observation trace†) | ALFWorld presence not confirmed | 50,228 pairs; exact-step agreement 47.2 → 63.6% |
+| **AgentPRM** ([2502.10325](https://arxiv.org/abs/2502.10325), Choudhury, Feb 2025) | Llama-3.2-3B process reward model, Q(s,a) per step | Monte Carlo rollouts of the outcome | Scores the whole turn (reasoning + action) | Yes | Policy 64.9 → 88.1 (the policy is trained, not frozen) |
+| **InferAct** ([2407.11843](https://arxiv.org/abs/2407.11843), Fang et al., EMNLP 2025) | Prompted detectors (incl. Qwen3-4B), no training | — | Not stated | Yes | ALFWorld Macro-F1 0.71–0.83 |
+| **Retroformer** ([2308.02151](https://arxiv.org/abs/2308.02151), Yao et al., ICLR 2024) | 7B retrospective model, LoRA + PPO; writes a reflection **between trials** | Environment return | Not stated | Yes (frozen GPT actor) | Multi-trial gains† |
+| **Shepherd** ([2308.04592](https://arxiv.org/abs/2308.04592), Wang et al., Meta, 2023) | 7B critic for model responses | Community + human feedback | — | No | General-text critic, not agents |
+| **Prospector** ([EMNLP Findings 2024](https://aclanthology.org/2024.findings-emnlp.879/)) | LLM critic ranks whole trajectories by predicted reward | Not read | Not read | Yes | Method details unverified (PDF unreadable) |
+
+### What this means for our three planned contributions (recommendation)
+1. **A small critic (≤1.7B): already done.** The Intervention Paradox trains a Qwen3-0.6B
+   LoRA critic and tests it on ALFWorld. *Not new on its own.*
+2. **Environment-grounded step labels: partly done.** ACCORD already uses rule-based
+   ALFWorld failure classes (for analysis only), and VPR uses oracle step labels (to train a
+   policy, not on ALFWorld). Still open, among what we checked: simulator-state +
+   `AlfredExpert` labels with error *types*, a critical step, and exploration labelled OK, used to
+   train a critic. *An incremental contribution, not the headline.*
+3. **Thinking-trace ablation: no paper we read tests it** for an agent critic. *The strongest
+   open element.*
+
+**Implication:** reframe the project around the Intervention Paradox's finding. Outcome-trained
+critics predict failure well but don't prevent it. Our question becomes whether **typed,
+step-level, environment-grounded feedback** (e.g. "mug 3 is visible; take it") plus **the agent's
+thinking trace** turns prediction into prevention. Its outcome-trained, generic-warning critic is
+the natural baseline to compare against.
+
 ## Background: experience and memory for agents (from the earlier direction, D-002, now set aside)
 
 ## Matrix

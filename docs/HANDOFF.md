@@ -1,6 +1,6 @@
 # Handoff
 
-_Last updated: 2026-11-02_
+_Last updated: 2026-11-14_
 
 ## Where we are
 **Task 1: smoke test (3/5) and run 2 (13/20) done; failures analysed.** The project follows the supervisor's
@@ -63,9 +63,146 @@ In brief: 9 invalid actions in 526 steps, all state hallucinations; 0 missing tr
 2 picked up the wrong object, and 6 of 7 ended in loops. Fixed seed → identical actions to the smoke
 test, so 30→50 steps rescued nothing.
 
+## Phase 2 plan (2026-11-08)
+- Plan PDFs: `reports/01-alfworld-splits-and-labelling.pdf` and `reports/02-phase2-critic-plan.pdf` (v2).
+- Literature check done (see `LITERATURE.md`, "Phase 2 related work"). **The Intervention Paradox
+  (arXiv:2602.03338) already has a 0.6B outcome-trained critic on ALFWorld that predicts failure
+  well but barely helps.** The plan is reframed: our typed, step-level, environment-grounded critic
+  (with traces) vs their style of critic (baseline B4).
+
+## Phase 2 train collection: STOPPED after game 76 (2026-11-16 night) for the oracle test (D-007)
+- Detached handover `runs/handover_to_oracle.sh` (log `runs/handover.log`) stops the train run once game 76
+  finishes, then starts `src/oracle_critic.py` (log `runs/oracle.log`). Resume train later with the COMMANDS.md
+  command (game 77 reruns from scratch). 39/75 succeeded before the stop.
+- Plan v2 handed over from another session; it is the current plan (RQ, H1–H3, B0–B4, C1/C2,
+  splits, ~230 h of compute in chunks of up to ~60 h). The details are in `reports/02-phase2-critic-plan.pdf`.
+- Command: `docs/COMMANDS.md` (top). Output: `runs/train-300/` (task_NNN.json), log: `runs/train-300.log`.
+  Runs detached (nohup + caffeinate, see COMMANDS.md). The first launch, in the app's terminal tab, died at 05:17 when the app restarted; it was relaunched detached at 10:40. Game 5 restarts from step 1 (partial file overwritten). ~28 min/game → 300 games ≈ 140 h. The user stops and resumes it in stretches of up to ~60 h.
+- Pilot runs backed up: `~/Documents/agent-experience-lab-backups/runs-20261114.tar.gz`.
+- Runner changes: `--resume` (skips finished games, refuses if settings or games differ) and `--sample-seed`.
+  Tested on 2 train games × 1 step. The valid_unseen pilot game list is unchanged.
+- Not yet: supervisor sign-off on v2, the parallel-throughput test, the 40 valid_seen runs, the 40 new test games, the labeller (check replay determinism first).
+
+## Labeller (2026-11-14): `src/label_runs.py`, v0.3
+- Replays each saved run in ALFWorld (no model), reads the hidden facts, and asks the PDDL planner
+  (policy_commands) for the remaining plan at every step. Labels: NO_ACTION, E1 loop, E2 state
+  hallucination, E3 wrong object, E4 ignored target, E5 missed goal action, R unexplained regress, OK.
+  It never reads the thinking traces. Output: `runs/labels/<run>/task_NNN.json`.
+- **Replay is deterministic:** 0 mismatches on all 25 pilot runs + 4 train runs checked.
+- The planner knows hidden object locations, so it is used only for progress and the suggested action.
+  `planner_next_uses_hidden_info` flags suggestions that leak. Live feedback must not leak (open question).
+- v0.1 on the 20 pilot runs: E2 = 9, matching the 9 invalid actions in the write-up. False alarms were fixed
+  in v0.2: E4/E5 now need the agent to walk away or regress, and E5 only counts actions on the target.
+- E1–E5 come from only 7 failures, so they are a starting set. The `R` bucket exists to find missing
+  types (wrong placement, skipped cleaning/heating, task misreading). Freeze the taxonomy after
+  ~50–100 train games, before training any critic.
+- The planner is slow on some games (pilot task 18: ~7 min).
+- **v0.3 checked on the 7 pilot failures: it matches the hand analysis** (002 E4 after the mug is seen at step 13; 004 E3 potato +
+  E2 stove; 012 E1 examine-loop; 017 E3; 018 E5 pillow not placed). It also found what the hand analysis missed: 015 first took a
+  **soapbottle** (E3) and so couldn't take the soapbar it then saw; 020 took a **cd** (E3) before the book.
+  All 7 R steps (015, 020) are one pattern, **walking around holding the wrong object while the planner says put it down**:
+  It is NOT a type of its own: E3 always fires first, and the wandering is its consequence.
+  Pilot labels: `runs/labels/20tasks-50steps/`.
+- **v0.4 (2026-11-15), after the batch-1 R review (train games 1–25 + 26, 27):** added **E6 skipped transformation**
+  (clean/heat/cool task, target put into the goal receptacle before transforming it; plan grows). 5 of 6 train R steps
+  (games 15, 21×2, 22, 27); 3 of those games still won. 0 hits in the pilot. The other R (game 12 step 12) is a
+  one-step detour. Game 23's R is a consequence of E3. E6 is a no-replay rule (`finish()`), so
+  `--reclassify` updates old label files in seconds.
+- Speed: plan cache keyed on the fact set (exact: pilot relabel identical) + `--workers 4`. Some maps still need
+  ~65 s per planner call (train game 4: 5.3 h to label; add a per-game time limit before batch 2). Labelling uses CPU only and runs fine beside the train run.
+- "Usable failure" for the oracle = feedback on the first error could plausibly change the outcome. Exploration
+  failures don't count (e.g. game 23: apple in the garbage can, never searched; first error a harmless E2 no-op).
+
+## Batch-2 R review + oracle candidates (2026-11-15, games 1–50)
+- Batch 2 (26–50): 5 R steps (game 28 ×4, game 42 ×1), all consequences of an earlier E3/E6 or one-step detours.
+  **No new type.** E6 now 9 hits (incl. game 51 ×3), all checked correct. One more clean batch → freeze taxonomy.
+- Game 34 hit the 30-min label limit (complete=false, 33 steps); its first error E3@2 is still known.
+- 26 failures in 1–50. Usable for the oracle (feedback on the first real error could change the outcome):
+  - target visible, actionable: 2 E4@5, 14 E1@7, 21 E6@9, 28 E4@7, 48 E4@10, 50 E4@5, 12 E1@14 (R@12 is a detour)
+  - early wrong object (E3): 17 @25, 25 @7, 29 @2, 34 @2, 42 @2
+  - marginal (late): 36 E5@40, 18 E1@41/E5@48, 44 E1@21 (target unseen)
+  - not usable, exploration (target never found, first error a harmless E2 'go to' no-op on a co-located
+    receptacle): 4, 5, 9, 11, 23, 33, 38, 40, 41, 45; 39 (E3 at step 47, too late)
+  → **12 usable (+3 marginal) ≥ 8: enough to start the oracle.** ~11/26 failures (42%) are exploration
+  failures that error feedback can't fix: an upper bound on what any critic can rescue (matters for H1).
+- Oracle design consequence: trigger on the first *consequential* error; skip E2 'go to' no-ops.
+  E3 feedback ("a pan is not a pot") uses only visible info, so it doesn't leak.
+
+## Oracle test: DONE (2026-11-18, 36/36 game-arms, runs/oracle/, log runs/oracle.log)
+- Rescued: A specific feedback 10/12, B generic warning 8/12, C re-ask 1/12.
+  Exact McNemar: A>C 9-0 p=0.004, B>C 7-0 p=0.016 (both pass Bonferroni 0.017), A vs B 3-1 p=0.625.
+- Reading: in-episode feedback at the error step rescues most usable failures; resampling doesn't. Timing
+  (detection) seems to matter more than the message content (hypothesis; 12 games can't settle A vs B).
+- A failed on 34 and 42 (both E3@2): rules fired correctly; the agent lacked direction ("don't take it" gives no
+  next step) and it became an exploration failure. 42 failed in all arms (towel/handtowel loop, never searched).
+- Report: docs/reports/04-oracle-test-results.pdf = Claude Doc https://claude.ai/artifact/Myot9MTreLCm4iqeARuCr9
+  (doc name still says "Interim"; rename on claude.ai). Design doc PDF: docs/reports/03b-oracle-critic-why-and-when.pdf.
+- Proposals for the supervisor: add a "detect-only" baseline (trained detector + generic message) to plan v2;
+  report detection precision/recall as a primary metric; decide whether feedback may suggest a next step.
+
+## Batch-3 labelling + R review (2026-11-18, games 51-76): no new error type -> taxonomy v0.4 FROZEN (D-009)
+- Labelled 59-76 (51-58 were done earlier). 3 R steps in 2 games, both downstream of an earlier error:
+  58 (E3@2, carries a mug for a "cup" task to the cabinet) and 51 (E6 x3: put 3 uncleaned soapbars in the
+  cabinet, closed it, then walked away; E4 can't fire because the target sits in a closed receptacle).
+- Game 72 INCOMPLETE (30-min time limit hit at 6 steps; slow planner, like game 4). Relabel it alone later
+  without a limit if its labels are needed.
+- Train run RESUMED 2026-11-18 11:12 at game 77 (detached). ~0.54 h/game -> games 77-300 ~120 h.
+
+## Batch-4 labelling + R review (2026-11-19, games 77-101): no new error type, taxonomy stays frozen
+- 25 games: 16 success, 9 failure, none incomplete. Log: runs/label-batch4.log (games 102-112 also labelled).
+- 15 R steps in 5 games (81, 82, 94, 96, 99). All are aftermath of an earlier E3/E6: the agent carries the
+  wrong object and walks between the goal spot and another place; the planner wants it to drop the object.
+  E1 catches the oscillation only once a pair repeats 3x (82, 94, 99), and never in 96, where the agent
+  alternates countertop 2 with *different* places. Possible E1 blind spot; noted, not fixed (taxonomy frozen).
+
+## Batch-5 labelling + R review (2026-11-20, games 102-126; 127-146 also labelled): no new type, but an E1 bug
+- 25 games: 14 success, 11 failure, none incomplete. Log: runs/label-batch5.log.
+- 12 R in 7 games: 108/118/120/124 carry a wrong object (E3 aftermath); 123 after E6/E4; 110 puts the bowl
+  back after an E1 loop; 126 R@5 is the first step of a loop that E1 only flags from the 3rd repeat.
+- E1 BUG (not a new type): `first_len` = plan length at the pair's *first* occurrence. If the plan shrank
+  once after that, a later loop is never flagged. Across games 1-146: 127 steps in 11 games are repeat>=3
+  pairs labelled OK (146: all 50 steps OK, look/examine loop at plan len 1 next to the book; 116: 37; 108: 14).
+  Proposed fix: compare with the plan length at the pair's *previous* occurrence, then relabel. FIXED 2026-11-21 (D-010).
+
+## Labelling games 147-207 + R review (2026-11-21, old E1 rule): no new type confirmed
+- 61 games: 38 success, 23 failure, none incomplete. Log: runs/label-batch6.log. Train run at game 208.
+- 14 R in 10 games. Most are aftermath again: carrying a wrong object (153, 155, 173, 184, 196) or a loop/E2 run (195, 204).
+- Candidate pattern (watch, not added): "puts the target down at a non-goal place". 6 R steps across all games
+  (110, 158, 166, 170, 204 + one more); 3 are look-at-under-lamp tasks where the agent sets the object down
+  instead of using the lamp. Same move in heat tasks is already caught as E5 (11 steps). Too few to unfreeze.
+- E1 bug also here: 29 looping steps labelled OK in 158, 194, 206 (FIXED, D-010).
+
+## E1 fix applied (2026-11-21, labeller v0.4.1, D-010)
+- All 207 label files reclassified (no replay). 501 OK -> E1, 2 E1 -> OK, nothing else changed.
+  Totals now: OK 4278, E1 1710, E2 210, E4 166, E5 126, E6 106, R 59, E3 54. v0.4 backup kept.
+- New games: label with the usual `--skip-existing` command (v0.4.1 applies E1 in finish()).
+
+## Labelling games 208-263 + R review (2026-11-22, v0.4.1): no new type
+- 208-239: 16 success, 16 failure; 240-263: 16 success, 8 failure. Game 234 INCOMPLETE (8/50 steps, slow
+  planner; a success). Labelled by the watcher runs/label_until.sh (stopped after 260). Train run at game 266.
+- 10 R steps in 9 games: carrying a wrong object after E3 (208, 216, 237, 257), closing a receptacle on a wrong
+  object (233, 261, like 173), and the "puts the target down at a non-goal place" candidate (239 after E6; 260,
+  a look-at-under-lamp task). Candidate now 8 R steps, 4 of them look-at tasks. Still watch-only.
+
+## TRAIN SPLIT DONE (2026-11-23 ~20:40): 300/300 games, all labelled (v0.4.1)
+- Success 167/300 (55.7%). 9,909 labelled steps: OK 6335, E1 2472, E2 336, E5 247, E4 231, E6 131, E3 85, R 72.
+- First error in the 133 failures: E3 38, E2 36, E1 24, E6 12, E5 10, E4 9, R 2, none 2.
+- Incomplete labels (30-min limit): 34 (33/50), 72 (6/50), 234 (8/50, success), 270 (4/50), 276 (21/50).
+  Games 1-27 have no `complete` field (labelled before the limit existed; they are complete).
+- R review 264-300: 4 R in 3 games. 288 = wrong-object aftermath (E3). 278 = target put down in a look-at task
+  (candidate pattern: now 9 R, 5 in look-at tasks). 292 step 25 = walked away from an unopened fridge that hid
+  the potato: exploration, not an error (R flags it only because the planner sees hidden state).
+- Next per plan v2: valid_seen (~40 games, agent only) -> dataset pairs from train labels -> critic.
+  valid_unseen (60 = 20 pilot + 40 new) only at the very end.
+
 ## Exact next step
-1. Discuss the results with the user and the supervisor. Decide how to turn the failure
-   patterns into a **labelling rubric** for the critic's training data.
-2. Decide whether we need more data (more tasks or seeds) before Phase 2, and write
-   `docs/EXPERIMENT_PLAN.md`.
-3. Back up `runs/` (it's git-ignored and holds the only copy).
+1. Keep the train run going to game 300 (check: COMMANDS.md). Label + R-check each new batch of 25 for
+   errors the rules miss; taxonomy stays frozen unless a clearly new repeating pattern appears.
+2. Discuss with the supervisor (the user's research supervisor; see MEETINGS.md): plan v2 + the oracle proposals.
+3. Backup DONE 2026-11-23: ~/Documents/agent-experience-lab-backups/runs-train300-20261123.tar.gz (19 MB; train-300 + labels + oracle + logs). Copy it off the Mac.
+
+## User working preferences (2026-11-14)
+- Docs are for Claude's context only: keep the markdown minimal, and no README polishing until the project ends.
+- COMMANDS.md: only the simple commands needed to run things, not internal ones.
+- The user gave broad go-ahead to change files and run scripts. Long runs are launched DETACHED (nohup + caffeinate,
+  parent PID 1), never in the app's terminal tab. The oracle needs the GPU, so it waits for a pause of the train run.

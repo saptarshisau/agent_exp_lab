@@ -7,6 +7,8 @@ said back. Nothing is corrected or dropped: invalid or empty answers are logged 
 Usage (from the repo root):
     .venv/bin/python src/run_alfworld.py --list              # show which games would run
     .venv/bin/python src/run_alfworld.py                     # run 20 tasks, max 50 steps each
+    .venv/bin/python src/run_alfworld.py --split train --n-tasks 300 --out runs/train-300 --resume
+        # long run; safe to stop with Ctrl+C and start again with the same command
 See docs/ARCHITECTURE.md for the design and docs/COMMANDS.md for step-by-step instructions.
 """
 
@@ -182,7 +184,7 @@ def run_episode(game_file, args, out_path):
                              {"role": "user", "content": user_prompt}],
                 "think": True,
                 "stream": False,
-                "options": {"seed": args.seed, "num_ctx": args.num_ctx},
+                "options": {"seed": args.sample_seed, "num_ctx": args.num_ctx},
             })
         except Exception as e:  # network/timeout: log and stop this episode, keep the rest
             s.update(error=f"model call failed: {e!r}", duration_s=round(time.time() - t0, 2))
@@ -258,10 +260,18 @@ def main():
     p.add_argument("--max-steps", type=int, default=50)
     p.add_argument("--history-window", type=int, default=0, help="past steps shown to the model; 0 = all")
     p.add_argument("--num-ctx", type=int, default=16384, help="Ollama context size (tokens)")
-    p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--seed", type=int, default=0, help="which games are picked")
+    p.add_argument("--sample-seed", type=int, default=None,
+                   help="model sampling seed (default: same as --seed, as in the pilot runs)")
+    p.add_argument("--resume", action="store_true",
+                   help="continue an existing --out folder: skip games that already finished")
     p.add_argument("--out", default=None, help="output folder (default: runs/<timestamp>)")
     p.add_argument("--list", action="store_true", help="only print the selected games, then exit")
     args = p.parse_args()
+    if args.sample_seed is None:
+        args.sample_seed = args.seed
+    if args.resume and not args.out:
+        raise SystemExit("--resume needs --out <folder>")
 
     games, n_total = select_games(args.split, args.n_tasks, args.seed)
     print(f"{len(games)} of {n_total} games in {args.split}:")
@@ -272,6 +282,51 @@ def main():
 
     out_dir = args.out or os.path.join("runs", datetime.now().strftime("%Y%m%d-%H%M%S"))
     os.makedirs(out_dir, exist_ok=True)
+    config_path = os.path.join(out_dir, "run_config.json")
+    if os.path.exists(config_path):
+        if not args.resume:
+            raise SystemExit(f"{out_dir} already has a run. Add --resume to continue it.")
+        old = json.load(open(config_path))
+        same = {k: old["args"].get(k) for k in ("model", "split", "max_steps", "history_window",
+                                                 "num_ctx", "seed", "sample_seed")}
+        now = {k: getattr(args, k) for k in same}
+        if old["games"] != games or same != now:
+            raise SystemExit(f"Settings or game list differ from the run in {out_dir}; not resuming.")
+        old.setdefault("resumed", []).append(datetime.now().isoformat(timespec="seconds"))
+        _save(old, config_path)
+    else:
+        _write_config(args, games, config_path)
+
+    results = []
+    for i, g in enumerate(games, 1):
+        task_path = os.path.join(out_dir, f"task_{i:03d}.json")
+        if args.resume and os.path.exists(task_path):
+            rec = json.load(open(task_path))
+            if rec.get("final_status") in ("success", "failure"):
+                results.append(_result_row(rec))
+                continue
+        print(f"\n[{i}/{len(games)}] {task_type_of(g)}  ({datetime.now():%H:%M})")
+        rec = run_episode(g, args, task_path)
+        print(f"  -> {rec['final_status']} in {rec['total_steps']} steps, {rec['wall_time_s']}s")
+        results.append(_result_row(rec))
+        n_ok = sum(r["final_status"] == "success" for r in results)
+        print(f"  so far: {n_ok}/{len(results)} succeeded")
+
+    n_ok = sum(r["final_status"] == "success" for r in results)
+    summary = {"n_tasks": len(results), "n_success": n_ok,
+               "success_rate": round(n_ok / len(results), 3) if results else None,
+               "tasks": results}
+    _save(summary, os.path.join(out_dir, "summary.json"))
+    print(f"\nDone: {n_ok}/{len(results)} succeeded. Results in {out_dir}/")
+
+
+def _result_row(rec):
+    return {k: rec.get(k) for k in ("task_id", "task_type", "final_status", "total_steps",
+                                     "n_invalid_actions", "n_missing_thinking",
+                                     "total_output_tokens", "wall_time_s")}
+
+
+def _write_config(args, games, config_path):
     model_info = ollama("/api/show", {"model": args.model})
     _save({
         "args": vars(args),
@@ -282,23 +337,7 @@ def main():
         "textworld_version": textworld.__version__,
         "python": platform.python_version(),
         "started": datetime.now().isoformat(timespec="seconds"),
-    }, os.path.join(out_dir, "run_config.json"))
-
-    results = []
-    for i, g in enumerate(games, 1):
-        print(f"\n[{i}/{len(games)}] {task_type_of(g)}")
-        rec = run_episode(g, args, os.path.join(out_dir, f"task_{i:03d}.json"))
-        print(f"  -> {rec['final_status']} in {rec['total_steps']} steps, {rec['wall_time_s']}s")
-        results.append({k: rec[k] for k in ("task_id", "task_type", "final_status", "total_steps",
-                                             "n_invalid_actions", "n_missing_thinking",
-                                             "total_output_tokens", "wall_time_s")})
-
-    n_ok = sum(r["final_status"] == "success" for r in results)
-    summary = {"n_tasks": len(results), "n_success": n_ok,
-               "success_rate": round(n_ok / len(results), 3) if results else None,
-               "tasks": results}
-    _save(summary, os.path.join(out_dir, "summary.json"))
-    print(f"\nDone: {n_ok}/{len(results)} succeeded. Results in {out_dir}/")
+    }, config_path)
 
 
 if __name__ == "__main__":

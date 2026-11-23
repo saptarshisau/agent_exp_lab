@@ -1,5 +1,73 @@
 # Commands log
 
+## How to run (the only commands you need)
+
+Run from the repo root. It runs in the background (survives closing the terminal or the
+Claude app) and keeps the Mac awake; keep it plugged in. Running the same start command again
+resumes where it stopped.
+
+**Start / resume the train run (Phase 2, 300 games):**
+```bash
+( nohup caffeinate -ims .venv/bin/python -u src/run_alfworld.py --split train --n-tasks 300 --out runs/train-300 --resume >> runs/train-300.log 2>&1 < /dev/null & )
+```
+
+**Is it running?** (prints a line if yes)
+```bash
+pgrep -fl run_alfworld
+```
+
+**Current game and step:**
+```bash
+grep "^\[" runs/train-300.log | tail -1; tail -1 runs/train-300.log
+```
+
+**Pause / unpause in place** (freezes mid-step, loses nothing; does not survive a restart):
+```bash
+pkill -STOP -f run_alfworld
+```
+```bash
+pkill -CONT -f run_alfworld
+```
+
+**Stop it:**
+```bash
+pkill -f run_alfworld
+```
+
+**Check progress** (current game, success count so far, last steps):
+```bash
+grep "^\[" runs/train-300.log | tail -1; grep "so far" runs/train-300.log | tail -1; tail -3 runs/train-300.log
+```
+
+**Label the finished games that have no labels yet** (background; CPU only, can run alongside the train run):
+```bash
+( nohup caffeinate -ims .venv/bin/python -u src/label_runs.py runs/train-300 --skip-existing --workers 4 >> runs/label.log 2>&1 < /dev/null & )
+```
+
+**Re-apply the fast rules (E6, E1) to existing labels** (seconds; used for the v0.4.1 E1 fix):
+```bash
+.venv/bin/python src/label_runs.py runs/train-300 --reclassify
+```
+
+**Oracle test** (stop the train run first: both need the GPU). Same command to restart after a stop or sleep: it resumes mid-game. ~35–40 h worst case:
+```bash
+( nohup caffeinate -ims .venv/bin/python -u src/oracle_critic.py >> runs/oracle.log 2>&1 < /dev/null & )
+```
+Oracle progress / results so far:
+```bash
+grep "^\[game" runs/oracle.log | tail -1; .venv/bin/python src/oracle_critic.py --summary
+```
+
+**Current game + step only** (step N of max 50):
+```bash
+grep "^\[" runs/train-300.log | tail -1; grep "step " runs/train-300.log | tail -1
+```
+
+---
+
+_Older detailed log below (setup history)._
+
+
 Every command run in this project, with what it does, so you can learn from and
 reproduce them. Newest section last. Run them from the repo root unless stated.
 
