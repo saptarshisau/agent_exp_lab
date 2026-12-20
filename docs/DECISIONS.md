@@ -5,6 +5,48 @@ supersedes the old one and explains why.
 
 ---
 
+### D-014 · 2026-11-28 · Fit the rest into ~120 h: prefix reuse in live runs; drop live C2 and 1.7B
+- **Decision:** The user's compute budget is ~120 h (max 140). Plan: finish seed-1 training (12 h), B0 on the
+  40 new valid_unseen games (23 h), live B1 + C1 + B4 on all 60 (~76 h), runner + tests + scoring (~7 h).
+  Live C2 and the 1.7B critic are dropped (H2 stays offline; 1.7B only if hours are left).
+- **Prefix reuse:** a live run replays the game's B0 steps (no agent call) until the critic's first alarm,
+  then runs the agent live. Valid because the critic is pre-action: before its first alarm the agent sees
+  exactly the B0 inputs, and the agent is near-deterministic with fixed seeds (pilot). Replayed responses
+  are checked against B0's; any mismatch is logged. Measured on valid_seen: B1 needs 69% of steps live
+  (+717 retry calls), C1 64% (+695), B4 14% (+146).
+- **Why:** The plan's 160 h (4 full live runs) is over budget; this keeps H1 (C1 vs B4) and B1 live.
+- **Revisit if:** valid_unseen alarm rates make a run >20% over estimate (cut B1 or C1 live, never B4).
+
+### D-013 · 2026-11-27 · B1 (visible rules) nearly reproduces the labels: flag before the live test
+- **Finding:** B1 scores error F1 0.95, macro-F1 0.92 on valid_seen (docs/results/b1-rule-critic-valid-seen.md).
+- **Decision:** Keep training (cheap, results needed either way), but don't start the ~100 h live test until
+  the supervisor has seen this. H3 as worded can gain at most ~5 F1 points; live, B1 can give the same feedback.
+- **Options to discuss:** (a) make B1 the main method and the paper about typed feedback vs B4's generic
+  warning (H1 still stands); (b) target errors visible rules can't see (e.g. predict the first error before
+  it happens, k steps ahead); (c) keep plan v2 and report the null result honestly.
+- **Revisit if:** C1 clearly beats B1 on valid_seen (e.g. on E4) or the supervisor picks an option.
+
+### D-012 · 2026-11-27 · Critic training started before the hand check (user approval)
+- **Decision:** The user approved installing mlx-lm and downloading Qwen3-0.6B, and running GPU jobs without
+  waiting for the hand check or sign-off. mlx-lm 0.32.2 in a separate `.venv-train` (keeps the frozen
+  agent's `.venv` untouched). Train on the E1-capped file (cap 3, closes D-011's open point for now).
+  B4 gets the same input as C1 (with thinking), so only the label differs. One pass (4,000 micro-batches
+  of 2, accumulation 2), not 2 epochs: the loss is near 0.13 after 20 steps and one pass is ~2.5 h.
+  Batch 4 runs out of GPU memory, so batch 2 x 2, with gradient checkpointing (2026-11-28: without it
+  training crashed at ~iter 100). Checkpoints at 1k/2k/3k/4k.
+- **Why:** The user wants progress while the hand check and supervisor wait. Retraining costs hours, not days.
+- **Revisit if:** The hand check changes labels (rebuild pairs, retrain), or the supervisor wants 2 epochs.
+
+### D-011 · 2026-11-24 · valid_seen = 60 games; pair-builder design
+- **Decision:** (a) Run 60 valid_seen games (10 per type) instead of plan v2's ~40. (b) Critic examples are
+  pre-action (task, initial obs, last 5 steps, admissible list, thinking for C1, proposed action -> typed
+  target); feedback from visible-only templates; R and NO_ACTION left out of training (counted, not hidden).
+- **Why:** (a) 40 games give ~18 failures, too few rare-error examples to pick a checkpoint reliably; 60 give
+  ~26 for ~10 h more compute. (b) Pre-action matches the oracle test and the live loop (prevent, not
+  diagnose afterwards). R is not a validated error type; many R steps are exploration or aftermath.
+- **Open:** how to handle long E1 loops (cap per loop vs class weights); decide with the supervisor.
+- **Revisit if:** the supervisor wants plan v2's 40, or a post-action critic.
+
 ### D-010 · 2026-11-21 · Fix the E1 loop rule (labeller v0.4.1); taxonomy unchanged
 - **Decision:** E1 = the same (action, response) pair for the 3rd+ time *in a row with no progress between
   occurrences* (the streak resets when the plan is shorter than after the previous occurrence). It moved

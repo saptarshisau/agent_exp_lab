@@ -68,6 +68,6 @@ and as a critical mentor. Two documents define how we work. Follow both:
 
 ## Current stage
 
-**Task 1, Phase 1: choose a reasoning SLM, then run it zero-shot on ALFWorld and collect
-its reasoning traces.** See `docs/HANDOFF.md`. `src/run_alfworld.py` works. Smoke test: 3/5.
-Run 2 (20 tasks, 50 steps): 13/20, see `docs/results/`. Next: failure rubric, then an experiment plan.
+**Phase 2 (plan v2): critic training.** Train split (300 games) and valid_seen (60) are run, labelled and
+turned into pairs (`runs/pairs/`). See `docs/HANDOFF.md` and `docs/EXPERIMENT_PLAN.md` (draft). Next: hand
+check, supervisor sign-off, then the critics.

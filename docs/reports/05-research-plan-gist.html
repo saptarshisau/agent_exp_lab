@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Research Plan: Environment-Aware Causal Debugging for LLM Agents</title>
+<style>
+  @page { size: A4; margin: 16mm 17mm 16mm 17mm; }
+  body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 10.2pt; line-height: 1.38; color: #1a1a1a; }
+  h1 { font-size: 16.5pt; margin: 0 0 2px 0; line-height: 1.2; }
+  .sub { font-size: 10.5pt; color: #444; margin: 0 0 4px 0; }
+  .meta { font-size: 9pt; color: #666; margin-bottom: 10px; border-bottom: 1.5px solid #222; padding-bottom: 6px; }
+  h2 { font-size: 11.8pt; margin: 13px 0 4px 0; padding-bottom: 2px; border-bottom: 1px solid #bbb; }
+  h2, h3 { break-after: avoid; page-break-after: avoid; }
+  h3 { font-size: 10.4pt; margin: 8px 0 2px 0; }
+  ul { margin: 2px 0 4px 0; padding-left: 17px; }
+  li { margin: 1.5px 0; }
+  ul ul { margin: 1px 0; }
+  .headline { border-left: 4px solid #222; background: #f3f3f3; padding: 7px 10px; margin: 6px 0 4px 0; font-size: 11pt; font-weight: 600; }
+  .alt { font-size: 9.6pt; color: #333; }
+  table { border-collapse: collapse; width: 100%; font-size: 9.3pt; margin: 4px 0 6px 0; }
+  th, td { border: 1px solid #bbb; padding: 3px 6px; text-align: left; vertical-align: top; }
+  th { background: #eee; }
+  .step { font-weight: 600; }
+  .note { font-size: 9pt; color: #555; }
+  .avoid { page-break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<h1>Environment-Aware Causal Debugging for LLM Agents</h1>
+<p class="sub">Research plan: a small fine-tuned critic for a reasoning SLM agent in ALFWorld</p>
+<div class="meta">Planning document · Environment: ALFWorld (text-only) · Compute: one Apple-silicon laptop (M3 Pro, 18 GB), open-weight models only</div>
+
+<h2>Proposed headline</h2>
+<div class="headline">Catching mistakes before they happen: a small, fine-tuned critic that finds, names and corrects a reasoning agent's errors step by step, using what the environment shows</div>
+<ul class="alt">
+  <li>Shorter form: <i>"Typed, step-level critics for small reasoning agents"</i></li>
+  <li>Core claim to test: <b>knowing <i>which</i> step is wrong and <i>why</i></b> helps the agent more than knowing that the episode is going badly.</li>
+</ul>
+
+<h2>1. Motivation and gap</h2>
+<ul>
+  <li>Agents built on small language models (SLMs) fail on multi-step tasks in a few recurring ways: loops, picking the wrong object, ignoring a visible target, skipping a required step.</li>
+  <li>Existing debuggers (e.g. <b>AgentDebug</b>, arXiv:2509.25370, the anchor paper) use a <b>large prompted LLM</b> (GPT-4.1) to analyse a trajectory <b>after</b> it ends.</li>
+  <li>Outcome-trained critics (e.g. the <b>Intervention Paradox</b>, arXiv:2602.03338, a 0.6B critic on ALFWorld) predict that an episode will fail, but their feedback barely helps the agent.</li>
+  <li><b>Gap we plan to address:</b> a <b>small, cheap critic</b> that works <b>before each action</b>, gives a <b>typed</b> diagnosis (what kind of error) grounded in the environment, and is checked against simple rule-based and outcome-only baselines.</li>
+</ul>
+
+<h2>2. Research question</h2>
+<ul>
+  <li><b>RQ:</b> Can a small fine-tuned critic, trained on a reasoning SLM's own failures, detect the step where the agent goes wrong, name the error type, and give feedback that turns failed episodes into successes, better than (a) generic "you may fail" warnings and (b) hand-written rules?</li>
+  <li>Sub-question: does reading the agent's <b>own reasoning trace</b> help the critic, or is the visible state (observations + actions) enough?</li>
+</ul>
+
+<h2>3. Hypotheses</h2>
+<ul>
+  <li><b>H1 (typed feedback beats outcome warnings):</b> the typed critic (C1) rescues more failed games, net of the games it harms, than an outcome-trained critic (B4), and beats the agent with no critic (B0).</li>
+  <li><b>H2 (traces help):</b> the critic that also reads the agent's thinking trace (C1) detects and types errors better than the same critic without the trace (C2).</li>
+  <li><b>H3 (learning beats rules and prompting):</b> the trained critic (C1) finds the first error more accurately than visible-information rules (B1) and an untrained, prompted small model (B2).</li>
+  <li>Every hypothesis can fail; null and negative results will be reported.</li>
+</ul>
+
+<h2>4. System design</h2>
+<table class="avoid">
+  <tr><th></th><th>Main agent</th><th>Critic</th></tr>
+  <tr><td>Model</td><td>Qwen3-4B (open weights, quantised, local via Ollama)</td><td>Qwen3-0.6B + LoRA adapters (mlx-lm on the Mac)</td></tr>
+  <tr><td>Training</td><td>None: <b>zero-shot</b>, frozen settings</td><td><b>Fine-tuned</b> on labelled steps from the agent's own runs</td></tr>
+  <tr><td>Reasoning</td><td>Must expose its own thinking trace (native <code>&lt;think&gt;</code> output, never a prompted rationale)</td><td>No reasoning needed; outputs a short JSON verdict</td></tr>
+  <tr><td>Job</td><td>Read observation, think, choose one admissible action</td><td>Check each proposed action <b>before</b> it runs: ok / error, error type, feedback, suggested action</td></tr>
+</table>
+<ul>
+  <li>Two <b>separate</b> models (a supervisor requirement); the critic never takes actions itself.</li>
+  <li>Simple loop, no Tree-of-Thoughts, Graph-of-Thoughts or self-reflection add-ons: observe → think → act → environment response.</li>
+  <li>Log everything per step: task, observation, raw model output, thinking trace (kept separate from the parsed action), action, validity, environment response, time, tokens. Invalid or malformed outputs are kept, never dropped.</li>
+</ul>
+
+<h2>5. Step-by-step plan</h2>
+
+<h3>Phase 1: Choose the agent and baseline it</h3>
+<ul>
+  <li><span class="step">1.</span> Compare small open-weight reasoning models (Qwen3, DeepSeek-R1 distills, others) on size, memory, licence, and whether their thinking is really accessible. Pick one; get approval.</li>
+  <li><span class="step">2.</span> Learn ALFWorld's interface on the existing code: how tasks start, what observations look like, how invalid actions show up ("Nothing happens."), how success is detected.</li>
+  <li><span class="step">3.</span> Smoke test on 5 games, then a 20-game run. <b>Checkpoint:</b> are traces present at every step? Are actions parsable? Is the step limit (30 vs 50) the reason for failures?</li>
+  <li><span class="step">4.</span> Read every failure by hand. Separate <b>genuine mistakes</b> from <b>exploration under partial observability</b> (the object was simply never found).</li>
+</ul>
+
+<h3>Phase 2: Turn failures into labelled data</h3>
+<ul>
+  <li><span class="step">5.</span> Build an <b>automatic step labeller</b> that replays each run in ALFWorld and asks the built-in PDDL planner how far the agent is from the goal at every step. It never reads the agent's thinking, so the labels do not depend on the traces.</li>
+  <li><span class="step">6.</span> Draft an error taxonomy from real evidence only:
+    <ul>
+      <li>E1 repetitive loop · E2 state hallucination (invalid action) · E3 wrong object · E4 target visible but ignored · E5 goal action missed · E6 transformation skipped (e.g. put before cleaning) · R unexplained regress (catch-all for new types) · OK.</li>
+    </ul></li>
+  <li><span class="step">7.</span> <b>Iterate on the taxonomy</b> in batches of ~25 games: review every R step; add a type only if a new pattern repeats across games; fix rule bugs and relabel. <b>Freeze</b> the taxonomy once two batches add nothing new, before any critic is trained.</li>
+  <li><span class="step">8.</span> Check the labeller against the hand analysis of the pilot failures, and confirm replays are deterministic.</li>
+  <li><span class="step">9.</span> Hand-check a random sample of ~50 labels; any type judged right less than 70% of the time is fixed first.</li>
+</ul>
+
+<h3>Phase 3: Test whether feedback can help at all (oracle test)</h3>
+<ul>
+  <li><span class="step">10.</span> Before training anything, give the agent <b>perfect</b> feedback at its first real error (from the labeller) on a small set of failed games, in three arms: specific typed feedback, a generic warning, and a plain re-ask.</li>
+  <li><b>Decision point:</b> if even perfect feedback cannot rescue failures, a learned critic is pointless and the plan changes. It also tells us whether <b>timing</b> or <b>message content</b> matters more.</li>
+  <li>Count exploration failures separately: they set an <b>upper bound</b> on what any critic can rescue.</li>
+</ul>
+
+<h3>Phase 4: Collect data at scale and train the critics</h3>
+<ul>
+  <li><span class="step">11.</span> Run the frozen agent on <b>300 train games</b> (50 per task type) and <b>60 valid_seen games</b>; label all of them.</li>
+  <li><span class="step">12.</span> Build one <b>pre-action example per step</b>: task, first observation, last 5 steps, admissible actions, proposed action (+ the agent's truncated thinking for C1) → {status, error type, feedback, suggested action}. Feedback uses only information the agent can see (no hidden map knowledge).</li>
+  <li><span class="step">13.</span> Handle class imbalance: long loops dominate, so keep only the first few steps of each loop.</li>
+  <li><span class="step">14.</span> Train each critic with LoRA, 2 seeds each; choose the checkpoint and alarm threshold on valid_seen only, with one fixed rule for all critics (lowest threshold with ≤ 5% false alarms on OK steps).</li>
+</ul>
+
+<h3>Phase 5: Final test (run once, on unseen rooms)</h3>
+<ul>
+  <li><span class="step">15.</span> Run the agent alone on <b>60 valid_unseen games</b> (B0). Nothing is tuned on this split.</li>
+  <li><span class="step">16.</span> <b>Offline test:</b> score every critic on B0's labelled steps.</li>
+  <li><span class="step">17.</span> <b>Live test:</b> agent + critic on the same 60 games and seeds. Before each action the critic checks it; on an alarm the action is not executed, the agent sees the feedback and chooses again (one retry). Identical steps are replayed from B0 until the first alarm to save compute.</li>
+  <li><span class="step">18.</span> Compare rescued vs harmed games per critic; analyse where the critic helps, where it hurts, and which error types it misses.</li>
+</ul>
+
+<h2>6. Baselines and conditions</h2>
+<table class="avoid">
+  <tr><th>ID</th><th>What it is</th><th>Why it is there</th></tr>
+  <tr><td><b>B0</b></td><td>Agent alone, no critic</td><td>Lower bound; measures rescued / harmed</td></tr>
+  <tr><td><b>B1</b></td><td>Hand-written rules on visible info only (repeated action+response, non-admissible action, wrong object type, leaving a visible target, put before transform)</td><td>A strong, cheap non-learned baseline that may outperform a trained model</td></tr>
+  <tr><td><b>B2</b></td><td>Qwen3-0.6B prompted with the taxonomy, no training</td><td>Tests whether fine-tuning is needed at all</td></tr>
+  <tr><td><b>B4</b></td><td>Same model and inputs, trained only to predict "will this game fail?", gives a generic warning</td><td>Re-creates the Intervention Paradox style of critic on our data</td></tr>
+  <tr><td><b>C1</b></td><td>Typed critic, reads the agent's thinking trace</td><td>Proposed method</td></tr>
+  <tr><td><b>C2</b></td><td>Typed critic, no thinking trace</td><td>Ablation for H2</td></tr>
+  <tr><td>Oracle</td><td>Perfect labeller feedback (specific / generic / re-ask)</td><td>Upper bound; shows whether feedback can help</td></tr>
+</table>
+
+<h2>7. Data splits</h2>
+<ul>
+  <li><b>Train</b> (300 games): critic training data only.</li>
+  <li><b>valid_seen</b> (60 games, same rooms as train): checkpoint and threshold choice only.</li>
+  <li><b>valid_unseen</b> (60 games, new rooms): final test, run once; nothing chosen after looking at it.</li>
+  <li>Pilot games (the first 20 valid_unseen games) are reused as part of B0, since the agent settings are unchanged.</li>
+</ul>
+
+<h2>8. Metrics</h2>
+<ul>
+  <li><b>Agent:</b> success rate, average steps, invalid-action rate, loop rate, time and tokens per game.</li>
+  <li><b>Critic, offline:</b> error-detection precision / recall / F1; error-type macro-F1; first-error accuracy (exact and ±2 steps); false-alarm rate in successful games; failure AUROC (for comparison with B4).</li>
+  <li><b>Critic, live:</b> rescued (fail → success), harmed (success → fail), net gain, alarms, critic calls, latency.</li>
+  <li><b>Statistics:</b> exact McNemar on paired game outcomes (H1); paired bootstrap over games, 2,000 resamples, for offline differences (H2, H3). Programmatic metrics only, no LLM judge.</li>
+</ul>
+
+<h2>9. Key decisions and checks built into the plan</h2>
+<ul>
+  <li>Freeze the agent (model, prompt, step limit 50, seeds) before collecting critic data, so every condition sees the same agent.</li>
+  <li>Labels come from the environment and planner, never from the traces, so H2 is not circular.</li>
+  <li>The planner sees hidden object locations: its suggestions are flagged and never shown to the agent when they leak hidden information.</li>
+  <li>Freeze the taxonomy before training; later candidate patterns are recorded but not added.</li>
+  <li>Run the cheap rule baseline (B1) early: if rules already reproduce the labels, rethink what the learned critic is for before the expensive live test.</li>
+  <li>Train on the train split, select on valid_seen, test once on valid_unseen.</li>
+</ul>
+
+<h2>10. Risks and limitations</h2>
+<ul>
+  <li><b>Rules may be enough:</b> if B1 matches C1, the contribution shifts to typed feedback vs generic warnings (H1), or to errors rules cannot see (predicting an error a few steps ahead).</li>
+  <li><b>Small test set:</b> 60 games give limited statistical power; small real effects may not reach significance.</li>
+  <li><b>Exploration failures</b> cannot be fixed by error feedback; they cap the possible gain.</li>
+  <li><b>Label noise:</b> labels come from an automatic rule set; the hand check measures how much to trust them.</li>
+  <li><b>One environment, one agent model:</b> generalisation to other benchmarks (e.g. WebShop) is future work.</li>
+  <li><b>Compute:</b> ~30 min of agent time per game on one laptop; the plan is sized at ~120 hours of runs, done in detached stretches.</li>
+</ul>
+
+<h2>11. Expected contributions</h2>
+<ul>
+  <li>A dataset of reasoning-SLM trajectories in ALFWorld with native thinking traces and environment-grounded, step-level error labels.</li>
+  <li>An automatic, replay-based labeller and an evidence-built error taxonomy that separates mistakes from exploration.</li>
+  <li>A controlled comparison of typed vs outcome-only vs rule-based critics, offline and live, including the effect of reading the agent's reasoning trace.</li>
+  <li>An honest account of when a small critic helps, when it harms, and when simple rules are enough.</li>
+</ul>
+
+<p class="note">Later, not in this plan: a third component that turns critic feedback into lasting agent improvement; RL or fine-tuning of the main agent.</p>
+
+</body>
+</html>

@@ -1,6 +1,6 @@
 # Handoff
 
-_Last updated: 2026-11-14_
+_Last updated: 2026-11-26_
 
 ## Where we are
 **Task 1: smoke test (3/5) and run 2 (13/20) done; failures analysed.** The project follows the supervisor's
@@ -195,11 +195,72 @@ test, so 30→50 steps rescued nothing.
 - Next per plan v2: valid_seen (~40 games, agent only) -> dataset pairs from train labels -> critic.
   valid_unseen (60 = 20 pilot + 40 new) only at the very end.
 
+## valid_seen run + pair builder (started 2026-11-24 00:43)
+- valid_seen run: 60 games (10 per type; user chose 60 over plan v2's 40, D-011), same agent settings as train.
+  Detached: runs/valid-seen-60/, log runs/valid-seen-60.log, ~30 h. Labelling watcher
+  `runs/label_until.sh runs/valid-seen-60 060` labels games as they finish (log runs/label-valid-seen-60.log).
+- `src/build_pairs.py` (new): one pre-action example per labelled step. input_c1 (with truncated thinking,
+  start+end 2000 chars) / input_c2 (no thinking); k=5 past steps; target {status, error_type, feedback
+  (visible-only templates), suggested_action (planner next, only if no hidden info)}; outcome for B4.
+  R and NO_ACTION left out (counted). `--e1-max-per-loop N` caps long loops (decision still open).
+- train-300 -> runs/pairs/train-300.jsonl: 9,837 examples (+72 R left out = 9,909). Input median 3.7k chars
+  (~1k tokens), max 7.8k. E1 streak position 10+: 1,110 of 2,472 E1. Cap 3 -> 756 E1 (file -e1cap3).
+  Checked: no step's own result leaks into its input (109 apparent hits are repeats of earlier text).
+- Still to do before training: the user's hand check; decide the E1 cap / class weights; supervisor
+  sign-off; approval to install mlx-lm + download Qwen3-0.6B.
+
+## VALID_SEEN DONE (2026-11-25 ~16:06): 60/60 games, all labelled (v0.4.1)
+- Success 34/60 (57%). 2,007 steps: OK 1292, E1 474, E2 107, E6 38, E5 33, E4 32, E3 15, R 16.
+- Power cut 2026-11-24: Mac slept on 1% battery 08:52-10:19; game 14 ended "error" (not a real result),
+  rerun from step 0 on resume. Incomplete labels (30-min limit): 012 (27/47), 042 (7/50).
+- R review (16 R, 9 games): all aftermath or harmless, no new type (D-009 holds).
+  - Target put down at a non-goal place: 002, 032 (look-at), 018 -> watched candidate now 12 R.
+  - New candidate (watch only): goes to the goal receptacle holding the target, leaves without placing it
+    (closed receptacle): 018 @7/9, 036 @8/11, both pick_two.
+  - Closing a receptacle after a wrong-object put / open-close dithering: 022, 040, 059 (after E3).
+  - 030 (after E3), 051 (inside an E1 oscillation).
+- Pairs: runs/pairs/valid-seen-60.jsonl = 1,991 (+16 R left out); cap3 file 1,663. Input max 5.4k chars.
+- 2 valid games are other trials of the same task + room as a train game (016~train 238, 021~train 021).
+- Pilot labels (runs/labels/20tasks-50steps) reclassified to v0.4.1: 46 OK->E1, no first error changed
+  (backup -v0.4-backup). Pilot config = current agent (prompt, model params, seeds), so it is reusable as B0.
+- docs/EXPERIMENT_PLAN.md written (draft): data, critics, training, selection rule (τ at <=5% alarm on OK),
+  test, hypothesis tests, gates. OPEN: E1 cap, intercept-and-retry live loop.
+
+## Critic training (started 2026-11-27 ~00:25, detached)
+- User approved mlx-lm + Qwen3-0.6B + GPU jobs (D-012). `.venv-train` (mlx-lm 0.32.2). `src/make_sft_data.py`
+  -> runs/sft/{c1,c2,b4}; `src/score_critic.py` (one forward pass per example: P(error) vs P(ok), type digit;
+  metrics + τ rule); `runs/critics/lora.yaml`; chain `runs/train_critics.sh` (B2 score, then c1/c2/b4 x seeds
+  0,1: train ~2.5 h + score 4 checkpoints ~1 h each; ~22 h total). Log runs/critics/train.log. Rerunnable.
+- 2026-11-27: training OOM-crashed at ~iter 100 (batch of long examples) and sat idle a day. Fixed with
+  grad_checkpoint: true (worst-case 40 longest examples tested OK); restarted 2026-11-28 00:30. ~3.5 h/run.
+- B2 (untrained 0.6B, prompted) on valid_seen: error F1 0.01, macro-F1 0.12, AUROC 0.24 (worse than chance).
+- Seed 0 results on valid_seen (best ckpt = 4000, the last, both still improving): C1 macro-F1 0.76, error F1 0.91;
+  C2 0.75 / 0.91 (no trace effect yet); B4 failure AUROC 0.75 at 2k (scoring). All below B1 (0.92 / 0.95) on
+  every type, incl. E4 (B1 0.64, C1 0.53). Seed 1 runs next (~12 h).
+- Scorer memory leak fixed (full-vocab logits per position; killed at ~156 examples). Now flat ~1.5 GB.
+- **B1 rule critic** (`src/rule_critic.py`, CPU): error F1 0.95, macro-F1 0.92 on valid_seen (D-013,
+  docs/results/b1-rule-critic-valid-seen.md). The labels are almost fully visible-rule-predictable, which
+  threatens H3 and the point of a learned critic. Must go to the supervisor before the live test.
+
+## Budget plan + live test pipeline (2026-11-28, D-014)
+- User budget ~120 h (max 140). Plan ~118 h: seed-1 training, B0 on 40 new valid_unseen games, live B4 -> C1 -> B1
+  on 60 games with prefix reuse. Dropped: live C2, 1.7B critic.
+- Queued, all detached, each waits for the previous:
+  1. runs/train_critics.sh (seed 1 of c1/c2/b4; ends ~02:00 2026-11-29)
+  2. runs/after_training.sh -> B0: run_alfworld valid_unseen 60 into runs/valid-unseen-60 (games 1-20 = pilot,
+     copied in with their v0.4.1 labels; checked the 60-game list starts with the pilot 20) + label watcher.
+  3. runs/live_chain.sh -> live b4, c1 (critic_server.py on seed-0 best ckpt + τ), then b1. Log runs/live.log.
+     Stops if B0 is incomplete (e.g. after a sleep): then restart B0, then the chain.
+- New code: src/run_live.py (agent + critic loop, prefix reuse with prompt/response checks, rejected proposal
+  kept, one retry with feedback + suggested action), src/critic_server.py (HTTP, mlx). rule_critic.check now
+  returns (type, hint). Tested: stub agent with b1 and c1 on valid_seen (full replays reproduce B0; feedback
+  reaches the prompt; C1 generates its own feedback JSON). Not yet tested with the real agent.
+
 ## Exact next step
-1. Keep the train run going to game 300 (check: COMMANDS.md). Label + R-check each new batch of 25 for
-   errors the rules miss; taxonomy stays frozen unless a clearly new repeating pattern appears.
-2. Discuss with the supervisor (the user's research supervisor; see MEETINGS.md): plan v2 + the oracle proposals.
-3. Backup DONE 2026-11-23: ~/Documents/agent-experience-lab-backups/runs-train300-20261123.tar.gz (19 MB; train-300 + labels + oracle + logs). Copy it off the Mac.
+1. ~02:00 2026-11-29: check seed-1 results; B0 should have started. Check B0's first new game (021) looks normal.
+2. When B0 finishes (~23 h): it labels itself; live chain starts. Check the first live game with the real agent.
+3. Supervisor: the B1 finding (D-013). User: label-check-50.md.
+4. After live: label live runs, compare rescued/harmed per critic (EXPERIMENT_PLAN §5-6).
 
 ## User working preferences (2026-11-14)
 - Docs are for Claude's context only: keep the markdown minimal, and no README polishing until the project ends.

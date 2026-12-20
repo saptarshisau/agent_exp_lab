@@ -6,7 +6,58 @@ Run from the repo root. It runs in the background (survives closing the terminal
 Claude app) and keeps the Mac awake; keep it plugged in. Running the same start command again
 resumes where it stopped.
 
-**Start / resume the train run (Phase 2, 300 games):**
+**Train + score all critics** (detached, ~22 h; rerun the same command after a stop: finished parts are skipped):
+```bash
+( nohup caffeinate -ims runs/train_critics.sh >> runs/critics/train.log 2>&1 < /dev/null & )
+```
+Training progress:
+```bash
+grep "^==" runs/critics/train.log | tail -2; tail -c 300 runs/critics/train.log | tr '\r' '\n' | tail -2
+```
+Results so far (best checkpoint per critic):
+```bash
+grep -h -A3 _best runs/critics/*/scores/valid-seen-60.summary.json
+```
+
+**B0 + live test progress** (queued; they start by themselves after training):
+```bash
+grep "^\[" runs/valid-unseen-60.log | tail -1; tail -1 runs/valid-unseen-60.log
+```
+```bash
+grep "^==\|^\[" runs/live.log | tail -2; tail -1 runs/live.log
+```
+Restart after a stop (B0 first, then the live chain; finished games are skipped):
+```bash
+( nohup caffeinate -ims .venv/bin/python -u src/run_alfworld.py --split valid_unseen --n-tasks 60 --seed 0 --sample-seed 0 --out runs/valid-unseen-60 --resume >> runs/valid-unseen-60.log 2>&1 < /dev/null & )
+```
+```bash
+( nohup caffeinate -ims runs/live_chain.sh >> runs/live.log 2>&1 < /dev/null & )
+```
+
+**Rule critic B1 on valid_seen** (seconds, CPU):
+```bash
+.venv/bin/python src/rule_critic.py
+```
+
+**Start / resume the valid_seen run (60 games, for picking the critic checkpoint):**
+```bash
+( nohup caffeinate -ims .venv/bin/python -u src/run_alfworld.py --split valid_seen --n-tasks 60 --seed 0 --sample-seed 0 --out runs/valid-seen-60 --resume >> runs/valid-seen-60.log 2>&1 < /dev/null & )
+```
+Its current game and step:
+```bash
+grep "^\[" runs/valid-seen-60.log | tail -1; tail -1 runs/valid-seen-60.log
+```
+Label its games as they finish (stops by itself after game 60):
+```bash
+( nohup caffeinate -ims runs/label_until.sh runs/valid-seen-60 060 >/dev/null 2>&1 < /dev/null & )
+```
+
+**Build the critic training pairs** (seconds; writes runs/pairs/<run>.jsonl + .stats.json):
+```bash
+.venv/bin/python src/build_pairs.py runs/train-300
+```
+
+**Start / resume the train run (Phase 2, 300 games; DONE 2026-11-23):**
 ```bash
 ( nohup caffeinate -ims .venv/bin/python -u src/run_alfworld.py --split train --n-tasks 300 --out runs/train-300 --resume >> runs/train-300.log 2>&1 < /dev/null & )
 ```
@@ -48,6 +99,7 @@ grep "^\[" runs/train-300.log | tail -1; grep "so far" runs/train-300.log | tail
 ```bash
 .venv/bin/python src/label_runs.py runs/train-300 --reclassify
 ```
+Same for the 20 pilot games (done 2026-11-26): `.venv/bin/python src/label_runs.py runs/20tasks-50steps --reclassify`
 
 **Oracle test** (stop the train run first: both need the GPU). Same command to restart after a stop or sleep: it resumes mid-game. ~35–40 h worst case:
 ```bash
