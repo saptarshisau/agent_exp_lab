@@ -1,6 +1,36 @@
 # Handoff
 
-_Last updated: 2026-11-26_
+_Last updated: 2026-12-27_
+
+## CURRENT STATE (read this first; older sections below are history)
+- **`docs/PAPER.md` = full paper draft (2026-12-27), README updated.** When the p1-fb results arrive, fill PAPER §1, §9.5, §10, §12 and the README table.
+- **Live test DONE (2026-12-01), 60 valid_unseen games:** B0 40, B4 40, B1 rules 55, C1 57. Exact McNemar: C1 vs B0
+  p=0.0002, C1 vs B4 p=0.0002, C1 vs B1 p=0.69.
+- **New direction (D-015):** Qwen3-0.6B fine-tuned as the player. Plan came from the session "0.6B MAIN AGENT tuning idea".
+- **Data built:** `src/make_agent_sft.py` -> `runs/sft-agent/{p1,p2,p1-matched}` (2,758 / 1,403 / 1,403 train examples,
+  limit 2,304 tokens). Checked: trained text is exactly thinking+action, every action was in the allowed list.
+- **P2 data is skewed:** the limit drops long traces, so it keeps only 36 of 197 lamp steps and 512 of 1,494 steps
+  after step 10. `p1-matched` = P1 on P2's steps, for a fair P1-vs-P2 comparison.
+- **P1 TRAINED AND PLAYED (2026-12-25), first 20 valid_seen games:** 4B 11, **P1 10**, untrained 0.6B 0 (no thinking) and
+  0 (with thinking). P1 vs 4B: 2 games only P1 won, 3 only the 4B won. P1 0.6 s/step vs 60.5 for the 4B. Checkpoint 2760 (last, lowest val loss
+  0.045, still falling). Runs: `runs/player-{p1-s0,base-nothink,base-think}-vs20/`; adapters `runs/players/p1-s0/`; chain `runs/train_p1.sh`.
+- P1 by type: pick 4/4, heat 3/3, two 2/3, cool 1/3, clean 0/3, lamp 0/4. First rule alarm in its 10 losses: E1 loop 7
+  (repeating `examine X`), E6 1, E2 2 (games 15 and 17: really ran out of search steps). 3 of the 10 wins were in rooms with no won train game.
+- **P1 + B1 RULES DONE (2026-12-27), same 20 games: 9 wins (P1 alone 10): 0 rescued, 1 harmed (game 12).** P1 ignores feedback: on 306
+  alarms it repeated the rejected action 285 times (E1 266/269). The 4B did so 3 of 293 times (its 60 valid_unseen games, other games).
+  Likely cause (hypothesis): P1 never saw feedback in training. Run: `runs/live-b1-player-p1-s0-vs20/`, script `runs/play_p1_b1.sh`.
+- So don't run P1 + critic / B4 as is: they use the same feedback channel. **Retraining with corrections STARTED 2026-12-27 (D-016, user approved).**
+  Detached `runs/train_p1fb.sh` (log `runs/players/p1fb.log`, training log `runs/players/p1fb-s0.train.log`; rerunnable, but unfinished
+  training restarts from scratch). Data `runs/sft-agent/p1-fb/` (4,775 train; valid = 200 good moves + 101 corrections from valid_seen games
+  21-60). Then plays the 20 games alone (`runs/player-p1fb-s0-vs20/`) and with B1 (`runs/live-b1-player-p1fb-s0-vs20/`).
+  Compare with P1: 10 alone, 9 with rules, 285/306 repeats. After that: reworded-feedback test. Next benchmark ideas: ProcWorld
+  (EMNLP 2025, TextWorld + PDDL, no code link found), ScienceWorld.
+  valid_unseen is still untouched by the players.
+- Players run through `src/player_server.py` (mlx, imitates Ollama; same sampling as the 4B); `ALFWORLD_MODEL_URL` points the runner at it.
+- The untrained 0.6B often copies the list bullet ("- move ..."), which the frozen parser counts as invalid. Count these
+  separately before blaming its choices.
+- Still open: user's hand check (label-check-50.md), supervisor on B1 finding, offline test on valid_unseen,
+  labelling the live runs.
 
 ## Where we are
 **Task 1: smoke test (3/5) and run 2 (13/20) done; failures analysed.** The project follows the supervisor's

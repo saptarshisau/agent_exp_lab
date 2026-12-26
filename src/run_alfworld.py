@@ -28,7 +28,7 @@ import textworld
 import textworld.gym
 from alfworld.agents.environment.alfred_tw_env import AlfredDemangler, AlfredInfos
 
-OLLAMA_URL = "http://localhost:11434"
+OLLAMA_URL = os.environ.get("ALFWORLD_MODEL_URL", "http://localhost:11434")  # or src/player_server.py
 DATA_DIR = os.path.expanduser("~/.cache/alfworld/json_2.1.1")
 
 # The six ALFWorld task types, in the order ALFWorld defines them.

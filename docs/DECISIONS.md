@@ -5,6 +5,29 @@ supersedes the old one and explains why.
 
 ---
 
+### D-016 · 2026-12-27 · Teach P1 to use feedback: good moves + correction examples
+- **Decision (user):** Train a fresh 0.6B on P1's 2,758 good moves + 2,017 corrections (`src/make_correction_sft.py` ->
+  `runs/sft-agent/p1-fb/`), then replay the same 20 valid_seen games alone and with B1. Then test with reworded feedback.
+- **Corrections:** prompt + the live runner's feedback note -> a different, correct action. 1,098 from the 4B's real mistakes, 919 made at
+  good steps from other actions the rules would flag. E1-E3, E5 400 each, E4 302, E6 115. The player never sees E-tags.
+- **Targets never use hidden facts:** rule suggestion, planner action if nothing hidden, else an unvisited place (393 examples).
+- **Why:** P1 repeated the rejected action on 285 of 306 alarms (4B: 3 of 293), and its training had no feedback notes.
+- **Success:** few repeats AND more wins with rules than alone. **Risk:** learns our template wording, not feedback in general.
+- **Fallback:** block the rejected action instead of explaining.
+
+### D-015 · 2026-12-24 · Next direction: fine-tune Qwen3-0.6B as the main agent (player)
+- **Decision (user):** Keep the trained critics; also LoRA-tune a fresh Qwen3-0.6B to PLAY by copying the 4B's
+  OK-labelled steps from its 167 won train games. P1 = action only, P2 = thinking + action. Pick the better player
+  on 20 valid_seen games, then test on the 60 valid_unseen games: untrained 0.6B, tuned alone, + rules (B1),
+  + critic (C2 for P1, C1 for P2), + generic warning (B4). Compare with the 4B: 40 / B1 55 / C1 57 / B4 40.
+- **Why:** Rules (55) nearly match C1 (57, p=0.69), so critic-vs-rules is a weak story. This uses the traces.
+- **Hypotheses:** traces help a small player (P2 > P1); tuned 0.6B + feedback can match the 4B alone (40/60).
+- **Risks:** copies style without learning to search; critics only know the 4B's mistakes; rules may win again;
+  the player never saw a feedback message in training, so it may ignore critics (check before the 60-game runs).
+- **Order (user, 2026-12-24):** P1 first, with the untrained 0.6B, on 20 valid_seen games; P2 and p1-matched only if P1 plays reasonably.
+- **Not settled:** supervisor sign-off (user will tell them).
+- **Revisit if:** the tuned player wins almost nothing on the 20 valid_seen games.
+
 ### D-014 · 2026-11-28 · Fit the rest into ~120 h: prefix reuse in live runs; drop live C2 and 1.7B
 - **Decision:** The user's compute budget is ~120 h (max 140). Plan: finish seed-1 training (12 h), B0 on the
   40 new valid_unseen games (23 h), live B1 + C1 + B4 on all 60 (~76 h), runner + tests + scoring (~7 h).
