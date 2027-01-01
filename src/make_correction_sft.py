@@ -9,7 +9,8 @@ Wrong actions, train-split games only, and only where the B1 rules (visible info
   synthetic  at a good step of a won game, another action that the rules would flag. Target: the 4B's good action.
 Loops keep at most 3 random steps per repeated action per game; every type is capped at --cap.
 
-Output: runs/sft-agent/corrections/train.jsonl, and runs/sft-agent/p1-fb/ = P1's good moves + corrections.
+Output: runs/sft-agent/corrections/train.jsonl, runs/sft-agent/p1-fb/ = P1's good moves + corrections, and
+runs/sft-agent/p1-ctrl/ = the same examples and answers without the notes (control for "just more data", D-018).
 Usage:  .venv-train/bin/python src/make_correction_sft.py
 """
 
@@ -126,7 +127,7 @@ def main():
                 continue
         keep.append(x)
     stats["after_loop_cap"] = dict(Counter(f"{x['source']}/{x['type']}" for x in keep))
-    final, long = [], Counter()
+    final, plain, long = [], [], Counter()        # plain: the same situations and answers without the note (control)
     for e in ("E1", "E2", "E3", "E4", "E5", "E6"):
         got = 0
         for x in sorted((x for x in keep if x["type"] == e), key=lambda x: x["source"] != "real"):
@@ -137,6 +138,8 @@ def main():
                 long[e] += 1
                 continue
             final.append({"id": f"corr/{x['source']}/{x['type']}/{x['how']}/{x['game']}/{x['step']}", "messages": ex})
+            plain.append({"id": "no-note/" + final[-1]["id"],
+                          "messages": messages({"prompt": x["prompt"], "action": x["good"]}, False)})
             got += 1
     stats["too_long"] = dict(long)
     stats["final"] = dict(Counter("/".join(x["id"].split("/")[1:4]) for x in final))
@@ -145,13 +148,13 @@ def main():
 
     p1 = [json.loads(l) for l in open("runs/sft-agent/p1/train.jsonl")]
     stats["n_good_moves"] = len(p1)
-    for d, xs in (("corrections", final), ("p1-fb", p1 + final)):
+    for d, xs in (("corrections", final), ("p1-fb", p1 + final), ("p1-ctrl", p1 + plain)):
         os.makedirs(f"runs/sft-agent/{d}", exist_ok=True)
         with open(f"runs/sft-agent/{d}/train.jsonl", "w") as fh:
             fh.writelines(json.dumps(x) + "\n" for x in xs)
     # Validation loss covers both skills: P1's good moves + corrections from valid_seen games 21-60
     # (games 1-20 are the ones the player is tested on).
-    val = []
+    val, val_plain = [], []
     pool = [x for x in candidates("valid-seen-60", rng) if x["how"] != "unusable" and int(x["game"]) > 20]
     rng.shuffle(pool)
     per = Counter()
@@ -160,10 +163,13 @@ def main():
         if per[x["type"]] < 17 and len(tok.apply_chat_template(ex, tokenize=True, return_dict=False)) <= args.max_tokens:
             per[x["type"]] += 1
             val.append({"id": f"corr-valid/{x['source']}/{x['type']}/{x['how']}/{x['game']}/{x['step']}", "messages": ex})
+            val_plain.append({"id": "no-note/" + val[-1]["id"],
+                              "messages": messages({"prompt": x["prompt"], "action": x["good"]}, False)})
     stats["valid_corrections"] = dict(per)
     good = open("runs/sft-agent/p1/valid.jsonl").read().splitlines()
-    with open("runs/sft-agent/p1-fb/valid.jsonl", "w") as fh:
-        fh.writelines(l + "\n" for l in good + [json.dumps(x) for x in val])
+    for d, xs in (("p1-fb", val), ("p1-ctrl", val_plain)):
+        with open(f"runs/sft-agent/{d}/valid.jsonl", "w") as fh:
+            fh.writelines(l + "\n" for l in good + [json.dumps(x) for x in xs])
     json.dump(stats, open("runs/sft-agent/corrections/stats.json", "w"), indent=2)
     print(json.dumps(stats, indent=1))
 

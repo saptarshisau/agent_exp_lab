@@ -29,6 +29,7 @@ import urllib.request
 sys.path.insert(0, os.path.dirname(__file__))
 import run_alfworld as RA  # noqa: E402
 from build_pairs import feedback as feedback_template, render_input  # noqa: E402
+import reworded  # noqa: E402
 from rule_critic import check as rule_check  # noqa: E402
 
 CRITIC_URL = "http://127.0.0.1:8765"
@@ -42,7 +43,7 @@ def targets(game_file):
 
 # ---------------------------------------------------------------- critics
 
-def critic_b1(rec, i, tgt):
+def critic_b1(rec, i, tgt, wording="original"):
     hist = [(s.get("action") or "", s.get("environment_response") or "") for s in rec["steps"][:i]]
     s = rec["steps"][i]
     e, hint = rule_check(rec["task_type"], tgt, hist, s["admissible_actions"], s["action"])
@@ -51,6 +52,10 @@ def critic_b1(rec, i, tgt):
     lab_step = {"action": s["action"], "label": e, "planner_next": hint if e in ("E4", "E5") else None,
                 "reason": f"same result {hint + 1} times" if e == "E1" else ""}
     fb = feedback_template(lab_step, {"targets": tgt, "task_type": rec["task_type"]})
+    if wording == "noreason":                             # same alarm; the player is told nothing about why
+        return {"alarm": True, "p_err": 1.0, "error_type": e, "feedback": None, "suggested_action": None}
+    if wording != "original":
+        fb = reworded.message(e, tgt, rec["task_type"], hint)
     return {"alarm": True, "p_err": 1.0, "error_type": e, "feedback": fb,
             "suggested_action": hint if e in ("E4", "E5") else None}
 
@@ -133,7 +138,8 @@ def run_episode(args, critic, b0, out_path):
             if c["alarm"]:
                 live = True
                 s["rejected"] = {k: s[k] for k in ("raw", "action", "tokens", "model_duration_s")}
-                s["retry_prompt"] = with_feedback(prompt, s["action"], c["feedback"] or "", c.get("suggested_action"))
+                add_note = {"all": reworded.wrap, "noreason": reworded.no_reason}.get(args.wording, with_feedback)
+                s["retry_prompt"] = add_note(prompt, s["action"], c["feedback"] or "", c.get("suggested_action"))
                 s["raw"], s["action"], s["tokens"], s["model_duration_s"] = agent(args, s["retry_prompt"])
                 s.pop("replayed", None)
                 n_calls += 1
@@ -181,6 +187,8 @@ def main():
     p.add_argument("--b0", required=True, help="B0 run folder (same games, same seeds)")
     p.add_argument("--out", default=None, help="default: runs/live-<critic>-<b0 name>")
     p.add_argument("--games", type=int, default=None, help="only the first N games (testing)")
+    p.add_argument("--wording", default="original", choices=["original", "messages", "all", "noreason"],
+                   help="b1 only: feedback in the training words, reworded, or without the reason (src/reworded.py)")
     p.add_argument("--stub-agent", action="store_true", help="no model calls: pick the first admissible action")
     p.add_argument("--model", default="qwen3:4b")
     p.add_argument("--max-steps", type=int, default=50)
@@ -198,7 +206,9 @@ def main():
     os.makedirs(out_dir, exist_ok=True)
     json.dump({"args": vars(args), "b0_config": os.path.join(args.b0, "run_config.json")},
               open(os.path.join(out_dir, "run_config.json"), "w"), indent=2)
-    critic = critic_b1 if args.critic == "b1" else critic_remote
+    if args.wording != "original" and (args.critic != "b1" or not args.out):
+        raise SystemExit("--wording needs critic b1 and its own --out folder")
+    critic = (lambda *a: critic_b1(*a, args.wording)) if args.critic == "b1" else critic_remote
 
     games = cfg["games"][: args.games]
     for n in range(1, len(games) + 1):

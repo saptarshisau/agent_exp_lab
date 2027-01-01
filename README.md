@@ -19,26 +19,27 @@ When a language model agent works over many steps, one early mistake can lose th
 
 Typed, step-level feedback clearly helps. The trained critic has **not** been shown to beat the rules (p = 0.69).
 
-## What we are doing now
+## Can a much smaller model be the agent?
 
-We are testing whether a much smaller model, Qwen3-0.6B, can be the **main agent**. First 20 validation games in seen rooms:
+We fine-tuned Qwen3-0.6B to play. Final test, 60 games in unseen rooms:
 
-| Player | Alone | With rules |
-|---|---|---|
-| Qwen3-4B, zero-shot | 11/20 | – |
-| Qwen3-0.6B, untrained | 0/20 | – |
-| Qwen3-0.6B, fine-tuned on the 4B's good moves (P1) | 10/20 | 9/20 |
-| P1 retrained with correction examples | running | running |
+| Player | Alone | With rules | Repeats a rejected action |
+|---|---|---|---|
+| Qwen3-4B, zero-shot | 40 | 55 | 1% |
+| P1: trained on the 4B's good moves | 29 | 28 | 78% |
+| **P1-FB: good moves + corrections with feedback notes** | **53** | **56** | **0.5%** |
+| P1-FB, second training seed | 46 | 53 | 3% |
+| Control: same data as P1-FB, without the notes | 48 | 49 | 90% |
 
-P1 plays well for its size but repeated the rejected action after 93% of alarms, so we are teaching it to use feedback.
+- **Shown:** P1-FB with the rules beats P1 with the rules (corrected p < 0.0001), though P1-FB also had more training data. Training with feedback notes teaches the small agent to respond to a checker.
+- **Not shown:** that the notes improve play without a checker (53 against 48, corrected p = 0.45), or that the *reason* in a note matters for winning (56 against 55).
+- The 4B was not fine-tuned, so this does not show that the 0.6B is the better model.
 
 ## Plan
 
-1. Retrain P1 with corrections and replay the 20 games, alone and with rules. *(running)*
-2. If it uses feedback, test reworded feedback, then the trained critic and the generic warning. If not, block rejected actions.
-3. Test whether learning the 4B's reasoning helps a small agent.
-4. Run the final comparison on the 60 unseen-room games.
-5. Revisit critic against rules with more games, and add a second benchmark.
+1. Decide on a second benchmark (ScienceWorld or ProcWorld).
+2. Test whether learning the 4B's reasoning helps a small agent.
+3. Train more seeds, because results vary from one training run to the next.
 
 ## Repository
 

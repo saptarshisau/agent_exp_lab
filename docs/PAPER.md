@@ -1,8 +1,8 @@
 # Environment-Aware Causal Debugging for LLM Agents
 
-**Working draft, 27 December 2026.** Saptarshi Sau and Ankit Roy, Department of Information Technology, Jadavpur University.
+**Working draft, 1 January 2027.** Saptarshi Sau and Ankit Roy, Department of Information Technology, Jadavpur University.
 
-This draft follows the work in the order we did it. All results were computed from the saved run files. Statements marked *hypothesis* have not been tested. The last experiment (Section 9.5) is still running.
+This draft follows the work in the order we did it. All results were computed from the saved run files. Statements marked *hypothesis* have not been tested.
 
 **Contents:** [1 Summary](#1-summary) · [2 Problem](#2-problem-and-related-work) · [3 Environment and data](#3-environment-and-data) · [4 Zero-shot agent](#4-step-1-the-zero-shot-agent) · [5 Error taxonomy](#5-step-2-finding-and-naming-the-mistakes) · [6 Oracle test](#6-step-3-the-oracle-test) · [7 Trained critic](#7-step-4-training-a-critic) · [8 Live test and the sticking point](#8-step-5-the-live-test-and-where-we-got-stuck) · [9 Small model as main agent](#9-step-6-the-06b-model-as-the-main-agent) · [10 Findings](#10-what-we-have-found-so-far) · [11 Limitations](#11-limitations) · [12 Next steps](#12-where-we-stand-and-what-comes-next) · [Appendix](#appendix)
 
@@ -17,7 +17,9 @@ A language model agent that works over many steps can lose a whole task through 
 3. An oracle test on 12 fixable failures showed that specific feedback at the wrong step rescued 10, while asking the agent again rescued 1.
 4. We fine-tuned Qwen3-0.6B as a critic. On 60 games in unseen rooms, it raised the 4B agent from 40 to 57 wins.
 5. **Hand-written if-else rules reached 55 wins on the same games.** We therefore cannot claim that a trained critic is better than rules.
-6. We are now testing a different question: can a 0.6B model be the *main agent*? After fine-tuning on the 4B's good moves it won 10 of 20 validation games, against 11 for the 4B and 0 for the untrained 0.6B. However, it ignored corrective feedback 93% of the time. We are retraining it to use feedback.
+6. We then asked whether a 0.6B model can be the *main agent*. Trained only on the 4B's good moves, it played reasonably well but ignored feedback. We retrained it with correction examples, and trained a control on the same situations and answers without the feedback notes.
+7. In a final test on 60 unseen-room games, with its comparisons fixed in advance, **the 0.6B agent trained with corrections won 53 alone and 56 with the rules**, against 28 with the rules for the agent trained only on good moves.
+8. **What the feedback notes teach is to respond to a checker.** Agents trained with them repeated 0.5–3% of rejected actions; the control repeated 90%. The notes were not shown to improve play without a checker (53 against the control's 48, p = 0.45 after correction), and removing the reason from the note made no significant difference to wins (56 against 55).
 
 ## 2. Problem and related work
 
@@ -226,8 +228,8 @@ If simple feedback lifts a 4B agent this much, could a much smaller agent do the
 
 **Hypotheses**
 
-- **P-H1:** A fine-tuned 0.6B agent with feedback can match the 4B agent playing alone.
-- **P-H2:** Learning from the 4B's reasoning helps a small agent more than learning from actions alone.
+- **P-H1:** A fine-tuned 0.6B agent with feedback can match the 4B agent playing alone. *Supported on 60 unseen games (Section 9.7).*
+- **P-H2:** Learning from the 4B's reasoning helps a small agent more than learning from actions alone. *Not tested yet.*
 
 ### 9.2 Training data
 
@@ -277,7 +279,7 @@ The rules detected the errors, but P1 repeated the rejected action. In one game 
 
 This separates two abilities that the 4B experiments had hidden: **detecting an error, and being able to use the correction.** A likely cause is that P1's training contained only good moves and no feedback messages (*hypothesis*).
 
-### 9.5 Current experiment: teaching P1 to use feedback (running)
+### 9.5 Teaching P1 to use feedback
 
 We added **2,017 correction examples**. Each shows a situation, a wrong action, the checker's feedback and a correct action. The player never sees or writes the error codes.
 
@@ -287,9 +289,115 @@ We added **2,017 correction examples**. Each shows a situation, a wrong action, 
 
 Of these, 1,098 come from the 4B's own mistakes, and 919 pair a good step with a wrong action that the rules would flag. The correct action never relies on hidden information. With the good moves, the new training set has 4,775 examples.
 
-The new model plays the same 20 games alone and with the rules. We will call it a success if it stops repeating rejected actions **and** wins more games with the rules than alone. A follow-up with reworded feedback will check that it has not simply memorised our sentences.
+The new model, **P1-FB**, plays the same 20 games alone and with the rules. Before training we defined success as follows: it stops repeating rejected actions **and** wins more games with the rules than alone.
 
-**Result: pending.**
+| Same 20 seen-room games | Alone | With rules | Alarms | Rejected action repeated |
+|---|---|---|---|---|
+| Qwen3-4B, zero-shot | 11 | not run | – | – |
+| P1 | 10 | 9 | 306 | 285 (93%) |
+| **P1-FB** | **16** | **18** | **47** | **1 (2%)** |
+
+| Type | 4B | P1 | P1-FB | P1-FB with rules |
+|---|---|---|---|---|
+| Pick and place | 4/4 | 4/4 | 4/4 | 4/4 |
+| Look under a lamp | 1/4 | 0/4 | 3/4 | 4/4 |
+| Clean and place | 1/3 | 0/3 | 1/3 | 2/3 |
+| Heat and place | 1/3 | 3/3 | 3/3 | 3/3 |
+| Cool and place | 2/3 | 1/3 | 2/3 | 2/3 |
+| Pick two and place | 2/3 | 2/3 | 3/3 | 3/3 |
+
+| Comparison | Won only by the first | Won only by the second | p (exact McNemar) |
+|---|---|---|---|
+| P1-FB against P1, alone | 6 | 0 | 0.031 |
+| P1-FB against P1, both with rules | 9 | 0 | 0.004 |
+| P1-FB with rules against P1-FB alone | 2 | 0 | 0.50 |
+| P1-FB alone against 4B alone | 6 | 1 | 0.13 |
+| P1-FB with rules against 4B alone | 7 | 0 | 0.016 |
+
+The p-values are not corrected for making five comparisons.
+
+**What it shows.** P1-FB now changes its action when corrected, which supports the explanation in Section 9.4. The larger gain is in playing *without* feedback, from 10 to 16. The rules add two more games and harm none, but two games are too few to be significant. Both games still lost with the rules ended while the agent was searching for an object it had never seen, which error feedback cannot repair.
+
+**What it does not show.** P1-FB had more training data than P1 (4,775 against 2,758 examples), and some corrections teach the planner's next action, a better teacher than the 4B. These 20 games therefore cannot say whether the gain comes from learning corrections, from more data or from better targets; Section 9.7 tests this with a control. Finally, seen-room games were used to develop these players.
+
+### 9.6 Does it depend on the wording?
+
+The rules in Section 9.5 used the same sentences as the training data, so P1-FB could have memorised them. We wrote new sentences that do not occur in the training data and replayed the same 20 games. For a loop, for example, "You have already done 'examine cd 1' 2 times with the same result" became "This was already tried 2 times and nothing new came of it".
+
+| Wording | Won | Alarms | Rejected action repeated |
+|---|---|---|---|
+| Original | 18/20 | 47 | 1 |
+| Feedback sentence reworded | 18/20 | 31 | 1 |
+| Everything around it reworded too | 18/20 | 31 | 1 |
+
+The same 18 games were won each time. **The response does not depend on our exact sentences.**
+
+Because these games raise few alarms, we also asked for a single action in 147 situations from the other 40 seen-room games. Each has a known wrong action and a known correct one.
+
+| Prompt | Correct action | Repeated the wrong action |
+|---|---|---|
+| No feedback | 120 (82%) | 8 |
+| Original feedback | 123 (84%) | 0 |
+| Feedback sentence reworded | 129 (88%) | 0 |
+| All reworded | 126 (86%) | 0 |
+
+Feedback stopped every repetition, in all three wordings. However, P1-FB already chose correctly in 82% of cases without it, so the message adds little here. In the 8 situations where it would have repeated the mistake, feedback always changed the action, but only 2 of the new actions were the known correct one. (Another reasonable action may exist, as we compare with a single answer.) This leaves a simpler explanation open: P1-FB may have learned "when a note appears, do something other than the quoted action" without using the *reason*. A note that gives no reason tests this in Section 9.7.
+
+### 9.7 The final experiment: 120 games
+
+**Design.** The results above rest on 20 games in seen rooms. We therefore fixed one larger experiment before running it: the players, the games, the settings and three main comparisons. We trained two more players.
+
+| Player | Good moves | Corrected situations and answers | Feedback notes |
+|---|---|---|---|
+| P1 | Yes | – | – |
+| P1-FB (seeds 0 and 1) | Yes | Yes | Yes |
+| Control | Yes | Yes | **No** |
+
+The control has the same 4,775 situations and answers as P1-FB. Only the note, which quotes the rejected action and gives the feedback, is removed. Every player played the 60 seen-room and the 60 unseen-room games. Seen-room games helped choose the checkpoints, so the conclusions rest on the unseen rooms.
+
+**Results: games won, of 60**
+
+| Player | Checker | Seen rooms | **Unseen rooms** | Rescued / harmed (unseen) | Rejected action repeated (unseen) |
+|---|---|---|---|---|---|
+| 4B, zero-shot | None | 34 | 40 | – | – |
+| 4B, zero-shot | Rules | not run | 55 | 17 / 2 | 3 of 293 (1%) |
+| P1 | None | 25 | 29 | – | – |
+| P1 | Rules | 25 | 28 | 1 / 2 | 896 of 1,150 (78%) |
+| **P1-FB, seed 0** | None | 46 | **53** | – | – |
+| **P1-FB, seed 0** | Rules | 50 | **56** | 4 / 1 | 1 of 185 (0.5%) |
+| P1-FB, seed 0 | Rules, no reason given | 49 | 55 | 3 / 1 | 66 of 275 (24%) |
+| P1-FB, seed 0 | Generic warning (B4) | 46 | 52 | 0 / 1 | 15 of 109 (14%) |
+| P1-FB, seed 0 | Trained critic (C2) | 53 | 55 | 2 / 0 | 3 of 144 (2%) |
+| P1-FB, seed 1 | None | 37 | 46 | – | – |
+| P1-FB, seed 1 | Rules | 49 | 53 | 7 / 0 | 6 of 211 (3%) |
+| Control | None | 46 | 48 | – | – |
+| Control | Rules | 47 | 49 | 1 / 0 | 328 of 364 (90%) |
+
+We used C2 and not C1 because these players write no reasoning for C1 to read.
+
+**Main comparisons, unseen rooms** (exact McNemar, Holm-corrected for three tests)
+
+| Question | Comparison | Won | Won only by first / second | p | Corrected p |
+|---|---|---|---|---|---|
+| 1. With rules, does P1-FB beat P1? | P1-FB + rules against P1 + rules | 56 / 28 | 28 / 0 | < 0.0001 | **< 0.0001** |
+| 2. Do the notes improve play alone? | P1-FB against control | 53 / 48 | 8 / 3 | 0.23 | 0.45 |
+| 3. Does the reason matter for winning? | Reason against no reason | 56 / 55 | 2 / 1 | 1.0 | 1.0 |
+
+**What it shows**
+
+- **The advantage of P1-FB over P1 is large and holds in new rooms.** It should not be credited to the feedback notes alone, because P1-FB also had more training data.
+- **Most of the gain in playing alone appears without the notes.** The control, which never saw a note, won 48 games against P1's 29, and in seen rooms it equalled P1-FB (46 each). The likely cause is the added situations and answers, some of them from the planner. We cannot separate the two.
+- **The notes teach the agent to respond to a checker.** The control repeats nearly every rejected action, as P1 does. Both P1-FB seeds almost never do. This is the clearest effect of the notes.
+- **Training luck is large.** The two P1-FB seeds differ by 9 games (seen) and 7 games (unseen) when playing alone, and the control falls between them in unseen rooms. With the rules they differ by only 1 and 3.
+
+**What is suggestive only.** These comparisons were not among the three fixed in advance, and their p-values are uncorrected.
+
+- With the rules, P1-FB beat the control 56 to 49 (8 / 1, p = 0.039). Seed 1 did not clearly do so (53 to 49, 6 / 2, p = 0.29).
+- The rules clearly helped seed 1 (46 to 53, 7 / 0, p = 0.016) but not seed 0 (53 to 56, 4 / 1, p = 0.38), which had little left to gain.
+- P1-FB alone beat the zero-shot 4B (53 to 40, 16 / 3, p = 0.004), at about 0.5 seconds per step against 68. The contest is unequal, because the 4B was not fine-tuned.
+- The reason may still guide the second choice. With it, the rules also objected to the second choice in 88 of 185 alarms (48%); without it, in 204 of 275 (74%). The same rules judge both, and the games diverge after the first alarm, so this needs its own test.
+
+**What failed.** B4 told us little here. It raised no alarms in the seen rooms and alarms in only 3 unseen-room games. Its threshold was set on the 4B's games and, as planned, was not changed.
 
 ## 10. What we have found so far
 
@@ -299,8 +407,14 @@ The new model plays the same 20 games alone and with the rules. We will call it 
 | Typed, step-level feedback greatly helps the 4B agent | 40 → 55 and 57 of 60 | Significant |
 | A trained critic is better than rules | 57 against 55 | **Not shown** |
 | Reading the reasoning trace helps the critic | Macro-F1 0.76 against 0.75 | **Not shown** |
-| Imitation turns a 0.6B model into a working agent | 0 → 10 of 20 | Clear, small sample |
-| A small agent trained only on good moves does not use feedback | 93% repeated actions | Clear in one run; cause untested |
+| Imitation turns a 0.6B model into a working agent | 0 → 10 of 20 (seen rooms); 29 of 60 in unseen rooms | Clear |
+| A small agent trained without feedback notes does not use feedback | 78% (P1) and 90% (control) repeated, unseen rooms | Clear in two players |
+| Feedback notes in training teach it to respond to a checker | 0.5% and 3% repeated, unseen rooms | Clear in two seeds; holds for new wording |
+| More situations and answers make it a better agent on its own | P1 29, control 48, P1-FB 53 and 46 of 60 | Strong, but not one of the main comparisons |
+| The feedback notes make it better on its own | 53 against 48; seed 1 won 46 | **Not shown** |
+| The reason in the note helps it win | 56 against 55 | **Not shown** |
+| The rules help the retrained agent further | 53 → 56 (seed 0), 46 → 53 (seed 1) | Suggestive |
+| The trained critic is better than rules for the small agent | 55 against 56 | **Not shown** |
 
 ## 11. Limitations
 
@@ -308,19 +422,22 @@ The new model plays the same 20 games alone and with the rules. We will call it 
 - **Labels resemble rules,** which favours B1 offline and limits C1.
 - **The labels await a human check.** A sample of 50 has been prepared but not yet judged.
 - **Reused test games.** Twenty of the 60 test games were the pilot. Section 8.2 also reports the other 40.
-- **Few repetitions.** Each live setup was run once, with one agent seed.
-- **Seen rooms.** P1 has so far been tested only in rooms that also appear in training.
-- **Possible hidden information.** We still need to confirm that C1's suggested actions never revealed the location of an unseen object.
+- **Few repetitions.** Each setup was played once, with one agent seed. P1-FB was trained with two seeds, P1 and the control with one. The two P1-FB seeds differ by up to 9 games, so small gaps between players mean little.
+- **Little room left.** At 53 to 56 wins of 60, the final test can only detect large differences. Comparisons 2 and 3 are "not shown", which does not mean "no effect".
+- **Unequal training.** P1-FB and the control had more data than P1, and some of their answers come from the planner. The 4B was not fine-tuned.
+- **The checker knows the goal.** The rules receive the target object and destination from the game's data, though not where hidden objects are.
+- **Seen rooms were used for development.** They helped choose the 0.6B checkpoints. Of the first 20, three share both task and room with a training game.
+- **Suggestions naming unseen objects.** We checked every suggested action against what the agent had been shown. In unseen rooms, 1 of C1's 56 named an object that had not appeared, and the guess was wrong (the object was not there). None of C2's 45 did.
 
 ## 12. Where we stand and what comes next
 
-1. **Now:** finish retraining the 0.6B agent with corrections and compare it alone and with rules.
-2. **If it uses feedback:** test reworded feedback, then add the trained critic and the generic warning.
-3. **If it does not:** block a rejected action instead of explaining it.
-4. **Reasoning:** train P2 and P1-matched to test P-H2.
-5. **Final test:** run the chosen setups on the 60 unseen-room games against the 4B's 40, 55 and 57.
-6. **Critic:** use more unseen-room games, and separate timing from content.
-7. **Second benchmark:** [ProcWorld](https://aclanthology.org/2025.emnlp-main.635/) is the closest match, with multi-room homes, partial observation and a text mode, but we found no code link in the paper. [ScienceWorld](https://github.com/allenai/ScienceWorld) is the alternative that is available now.
+The ALFWorld experiment for the 0.6B agent is complete. We do not add games or change settings after seeing these results.
+
+1. **Second benchmark** (to be decided): [ProcWorld](https://aclanthology.org/2025.emnlp-main.635/) is the closest match, with multi-room homes, partial observation and a text mode, but we found no code link in the paper. [ScienceWorld](https://github.com/allenai/ScienceWorld) is the alternative that is available now. It should leave more room for improvement than ALFWorld does.
+2. **Reasoning:** train P2 and P1-matched to test P-H2. None of the players so far has learned from reasoning traces.
+3. **Repetitions:** train more seeds of P1, P1-FB and the control, since training luck is large.
+4. **Critic:** separate timing from content, and test where rules should fail.
+5. **Human check** of the 50 sampled labels.
 
 ---
 
@@ -328,7 +445,7 @@ The new model plays the same 20 games alone and with the rules. We will call it 
 
 ### A. Training settings
 
-| Setting | Critics | P1 | P1 with corrections |
+| Setting | Critics | P1 | P1-FB and control |
 |---|---|---|---|
 | Base model | Qwen3-0.6B | Qwen3-0.6B | Qwen3-0.6B |
 | Training examples | 8,121 | 2,758 | 4,775 |
@@ -354,6 +471,8 @@ All training used mlx-lm on the laptop. Players sample with the 4B's settings: t
 | Live tests: B4, C1, B1 | 35.5 |
 | **Total up to the live test** | **about 333** |
 | P1 training and its games | about 5 |
+| Final experiment: training two players | 9.2 |
+| Final experiment: 22 setups of 60 games | 5.7 |
 
 Labelling, crashed attempts and idle time are not included.
 
@@ -367,6 +486,7 @@ Labelling, crashed attempts and idle time are not included.
 | Rules (B1) | `src/rule_critic.py` | `critics/b1` |
 | Critic data, scoring, server | `src/build_pairs.py`, `src/make_sft_data.py`, `src/score_critic.py`, `src/critic_server.py` | `pairs`, `sft`, `critics` |
 | Live test | `src/run_live.py` | `live-*` |
-| 0.6B players | `src/make_agent_sft.py`, `src/make_correction_sft.py`, `src/player_server.py` | `sft-agent`, `players`, `player-*` |
+| Final experiment | `src/run_final.sh`, `src/final_report.py` | `final` |
+| 0.6B players | `src/make_agent_sft.py`, `src/make_correction_sft.py`, `src/player_server.py`, `src/reworded.py`, `src/probe_feedback.py` | `sft-agent`, `players`, `player-*` |
 
 Decisions and their reasons are in [DECISIONS.md](DECISIONS.md), and the wider literature is in [LITERATURE.md](LITERATURE.md).

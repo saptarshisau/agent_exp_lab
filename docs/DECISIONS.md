@@ -5,6 +5,27 @@ supersedes the old one and explains why.
 
 ---
 
+### D-018 · 2027-01-01 · One fixed final experiment for the 0.6B player
+- **Decision (user approved the plan):** stop adding side checks on 20 games. Train two more players, then play 60 valid_seen + 60 valid_unseen
+  games with fixed setups, then write up. New ideas wait on a "later" list.
+- **Players:** P1, P1-FB, P1-FB seed 1, and a control (P1-FB's 4,775 examples and answers without the feedback notes). Each plays alone and
+  with B1. P1-FB also plays with a no-reason note (B1's alarms), B4 and C2 (C1 needs reasoning, which these players don't write).
+- **Main comparisons, fixed before any of these games ran** (valid_unseen, exact McNemar, Holm-corrected): (1) P1-FB+B1 vs P1+B1;
+  (2) P1-FB alone vs control alone; (3) P1-FB+B1 vs P1-FB+no-reason. Everything else is descriptive.
+- **Working claim (recommendation, not confirmed by the user):** a small agent must be taught to use feedback; correction examples do that.
+- **Risks:** 60 games may miss small effects, and we won't add games afterwards. valid_seen helped pick checkpoints, so valid_unseen carries the conclusions.
+- **Outcome (2027-01-01, valid_unseen):** (1) 56 vs 28, Holm p < 0.0001; (2) 53 vs 48, p = 0.45, not shown; (3) 56 vs 55, p = 1.0, not shown.
+  Repeats with rules: P1 78%, control 90%, P1-FB 0.5% / 3%. P1-FB seed 1: 46 alone, 53 with rules.
+- **Claim narrowed:** feedback notes teach the small agent to *respond to a checker*. Not shown that they improve solo play; (1) also includes
+  the effect of more data (control alone 48 vs P1 29). B4 barely alarmed (3 unseen games), so that row says little.
+- **Later:** reasoning players (P2, P1-matched), more unseen games, second benchmark (ScienceWorld or ProcWorld).
+
+### D-017 · 2027-01-01 · Reworded-feedback test for P1-FB
+- **Decision (user):** Same 20 games and B1 rules, new wording, no training. Two levels (feedback sentence only; all text around it too),
+  plus a one-step probe on valid_seen games 21-60, because the 20 games raise few alarms.
+- **Outcome:** 18/20 in every wording, 1 repeat each. The probe shows feedback removes repeats (8 -> 0) but adds little accuracy (82 -> 84-88%).
+- **Still open:** whether the reason matters, or only that a note appears. Test with a no-reason note. (Done in D-018: no difference in wins shown.)
+
 ### D-016 · 2026-12-27 · Teach P1 to use feedback: good moves + correction examples
 - **Decision (user):** Train a fresh 0.6B on P1's 2,758 good moves + 2,017 corrections (`src/make_correction_sft.py` ->
   `runs/sft-agent/p1-fb/`), then replay the same 20 valid_seen games alone and with B1. Then test with reworded feedback.
@@ -14,6 +35,8 @@ supersedes the old one and explains why.
 - **Why:** P1 repeated the rejected action on 285 of 306 alarms (4B: 3 of 293), and its training had no feedback notes.
 - **Success:** few repeats AND more wins with rules than alone. **Risk:** learns our template wording, not feedback in general.
 - **Fallback:** block the rejected action instead of explaining.
+- **Outcome (2026-12-27):** repeats 1 of 47 alarms; wins 16 alone, 18 with rules (P1: 10 / 9). Both criteria met, but +2 with rules
+  is not significant (p=0.5) and the wording was the training wording.
 
 ### D-015 · 2026-12-24 · Next direction: fine-tune Qwen3-0.6B as the main agent (player)
 - **Decision (user):** Keep the trained critics; also LoRA-tune a fresh Qwen3-0.6B to PLAY by copying the 4B's

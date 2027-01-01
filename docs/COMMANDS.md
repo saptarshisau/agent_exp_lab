@@ -6,6 +6,20 @@ Run from the repo root. It runs in the background (survives closing the terminal
 Claude app) and keeps the Mac awake; keep it plugged in. Running the same start command again
 resumes where it stopped.
 
+**Final experiment for the 0.6B player** (D-018; trains 2 players, then 120 games; also the restart command, finished parts are skipped,
+an unfinished training starts again from zero; keep the charger in and the lid open):
+```bash
+( nohup caffeinate -ims src/run_final.sh >> runs/final/final.log 2>&1 < /dev/null & )
+```
+Progress:
+```bash
+grep "^==" runs/final/final.log | tail -2; tail -n 2 runs/players/p1ctrl-s0.train.log runs/players/p1fb-s1.train.log
+```
+Results table (works on partial results; the main tests appear once all unseen games are finished):
+```bash
+python3 src/final_report.py
+```
+
 **Train + score all critics** (detached, ~22 h; rerun the same command after a stop: finished parts are skipped):
 ```bash
 ( nohup caffeinate -ims runs/train_critics.sh >> runs/critics/train.log 2>&1 < /dev/null & )

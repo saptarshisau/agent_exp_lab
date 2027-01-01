@@ -1,9 +1,15 @@
 # Handoff
 
-_Last updated: 2026-12-27_
+_Last updated: 2027-01-01_
 
 ## CURRENT STATE (read this first; older sections below are history)
-- **`docs/PAPER.md` = full paper draft (2026-12-27), README updated.** When the p1-fb results arrive, fill PAPER §1, §9.5, §10, §12 and the README table.
+- **FINAL EXPERIMENT DONE (2027-01-01, D-018):** all 22 setups 60/60, no errors or replay mismatches; first 20 seen games equal the earlier runs.
+  Unseen wins: P1 29 alone / 28 rules; P1-FB 53 / 56 (no-reason 55, B4 52, C2 55); P1-FB seed 1 46 / 53; control 48 / 49.
+  **Claim:** feedback notes teach the 0.6B to respond to a checker (repeats 0.5-3% vs control 90%). Not shown: better solo play, or that the reason
+  matters. Most of the solo gain over P1 also appears in the control. Full write-up: PAPER §9.7. Table: `python3 src/final_report.py`.
+- **NEXT: decide the second benchmark with the user** (ScienceWorld or ProcWorld). Then the "later" list: P2 / P1-matched (reasoning), more seeds.
+  Still open: the user's hand check of labels, telling the supervisor. Older "Next" notes below are superseded.
+- **`docs/PAPER.md` = full paper draft (2026-12-27), README updated.** Both include the final experiment (updated 2027-01-01).
 - **Live test DONE (2026-12-01), 60 valid_unseen games:** B0 40, B4 40, B1 rules 55, C1 57. Exact McNemar: C1 vs B0
   p=0.0002, C1 vs B4 p=0.0002, C1 vs B1 p=0.69.
 - **New direction (D-015):** Qwen3-0.6B fine-tuned as the player. Plan came from the session "0.6B MAIN AGENT tuning idea".
@@ -19,13 +25,15 @@ _Last updated: 2026-12-27_
 - **P1 + B1 RULES DONE (2026-12-27), same 20 games: 9 wins (P1 alone 10): 0 rescued, 1 harmed (game 12).** P1 ignores feedback: on 306
   alarms it repeated the rejected action 285 times (E1 266/269). The 4B did so 3 of 293 times (its 60 valid_unseen games, other games).
   Likely cause (hypothesis): P1 never saw feedback in training. Run: `runs/live-b1-player-p1-s0-vs20/`, script `runs/play_p1_b1.sh`.
-- So don't run P1 + critic / B4 as is: they use the same feedback channel. **Retraining with corrections STARTED 2026-12-27 (D-016, user approved).**
-  Detached `runs/train_p1fb.sh` (log `runs/players/p1fb.log`, training log `runs/players/p1fb-s0.train.log`; rerunnable, but unfinished
-  training restarts from scratch). Data `runs/sft-agent/p1-fb/` (4,775 train; valid = 200 good moves + 101 corrections from valid_seen games
-  21-60). Then plays the 20 games alone (`runs/player-p1fb-s0-vs20/`) and with B1 (`runs/live-b1-player-p1fb-s0-vs20/`).
-  Compare with P1: 10 alone, 9 with rules, 285/306 repeats. After that: reworded-feedback test. Next benchmark ideas: ProcWorld
-  (EMNLP 2025, TextWorld + PDDL, no code link found), ScienceWorld.
-  valid_unseen is still untouched by the players.
+- So don't run P1 + critic / B4 as is: they use the same feedback channel. **P1-FB DONE (2026-12-27, D-016), same 20 games: 16 alone, 18 with B1**
+  (4B 11; P1 10 / 9). Repeats 1 of 47 alarms (P1 285/306). With rules: 2 rescued (2, 9), 0 harmed. Lost: 15, 17 (target never seen).
+  Data `runs/sft-agent/p1-fb/`; adapters `runs/players/p1fb-s0/` (checkpoint 3582, lowest val loss); `runs/train_p1fb.sh`; runs
+  `player-p1fb-s0-vs20`, `live-b1-player-p1fb-s0-vs20`. No test game or prompt in training; games 14, 16, 20 share task+room with one.
+  Confound: more data and planner targets, so the cause of 10 -> 16 is open. **Reworded test DONE (2027-01-01, D-017):**
+  18/20 with both new wordings, same games won, 1 repeat of 31 alarms each. One-step probe on 147 situations (valid_seen 21-60): correct
+  82% without a note, 84-88% with; repeats 8 -> 0. So wording doesn't matter, but use of the REASON is unproven. `runs/reworded_test.sh`,
+  `run_live.py --wording`, `src/reworded.py`, `src/probe_feedback.py`. Next: same alarms with a no-reason note; then C2/B4 on P1-FB; a control
+  trained without feedback notes; then valid_unseen. Next benchmark ideas: ProcWorld (no code link found), ScienceWorld.
 - Players run through `src/player_server.py` (mlx, imitates Ollama; same sampling as the 4B); `ALFWORLD_MODEL_URL` points the runner at it.
 - The untrained 0.6B often copies the list bullet ("- move ..."), which the frozen parser counts as invalid. Count these
   separately before blaming its choices.
