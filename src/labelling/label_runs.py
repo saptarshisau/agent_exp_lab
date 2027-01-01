@@ -25,8 +25,8 @@ Labels (one per step, first matching rule wins):
   OK         everything else (sub-tag: progress / explore / neutral)
 
 Usage:
-    .venv/bin/python src/label_runs.py runs/20tasks-50steps            # one run folder
-    .venv/bin/python src/label_runs.py runs/train-300 --skip-existing  # label what's new
+    .venv/bin/python src/labelling/label_runs.py runs/20tasks-50steps            # one run folder
+    .venv/bin/python src/labelling/label_runs.py runs/train-300 --skip-existing  # label what's new
 Labels go to runs/labels/<run folder name>/task_NNN.json.
 """
 

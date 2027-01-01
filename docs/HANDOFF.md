@@ -6,35 +6,35 @@ _Last updated: 2027-01-01_
 - **FINAL EXPERIMENT DONE (2027-01-01, D-018):** all 22 setups 60/60, no errors or replay mismatches; first 20 seen games equal the earlier runs.
   Unseen wins: P1 29 alone / 28 rules; P1-FB 53 / 56 (no-reason 55, B4 52, C2 55); P1-FB seed 1 46 / 53; control 48 / 49.
   **Claim:** feedback notes teach the 0.6B to respond to a checker (repeats 0.5-3% vs control 90%). Not shown: better solo play, or that the reason
-  matters. Most of the solo gain over P1 also appears in the control. Full write-up: PAPER §9.7. Table: `python3 src/final_report.py`.
+  matters. Most of the solo gain over P1 also appears in the control. Full write-up: PAPER §9.7. Table: `python3 src/final/final_report.py`.
 - **NEXT: decide the second benchmark with the user** (ScienceWorld or ProcWorld). Then the "later" list: P2 / P1-matched (reasoning), more seeds.
   Still open: the user's hand check of labels, telling the supervisor. Older "Next" notes below are superseded.
 - **`docs/PAPER.md` = full paper draft (2026-12-27), README updated.** Both include the final experiment (updated 2027-01-01).
 - **Live test DONE (2026-12-01), 60 valid_unseen games:** B0 40, B4 40, B1 rules 55, C1 57. Exact McNemar: C1 vs B0
   p=0.0002, C1 vs B4 p=0.0002, C1 vs B1 p=0.69.
 - **New direction (D-015):** Qwen3-0.6B fine-tuned as the player. Plan came from the session "0.6B MAIN AGENT tuning idea".
-- **Data built:** `src/make_agent_sft.py` -> `runs/sft-agent/{p1,p2,p1-matched}` (2,758 / 1,403 / 1,403 train examples,
+- **Data built:** `src/player/make_agent_sft.py` -> `runs/sft-agent/{p1,p2,p1-matched}` (2,758 / 1,403 / 1,403 train examples,
   limit 2,304 tokens). Checked: trained text is exactly thinking+action, every action was in the allowed list.
 - **P2 data is skewed:** the limit drops long traces, so it keeps only 36 of 197 lamp steps and 512 of 1,494 steps
   after step 10. `p1-matched` = P1 on P2's steps, for a fair P1-vs-P2 comparison.
 - **P1 TRAINED AND PLAYED (2026-12-25), first 20 valid_seen games:** 4B 11, **P1 10**, untrained 0.6B 0 (no thinking) and
   0 (with thinking). P1 vs 4B: 2 games only P1 won, 3 only the 4B won. P1 0.6 s/step vs 60.5 for the 4B. Checkpoint 2760 (last, lowest val loss
-  0.045, still falling). Runs: `runs/player-{p1-s0,base-nothink,base-think}-vs20/`; adapters `runs/players/p1-s0/`; chain `runs/train_p1.sh`.
+  0.045, still falling). Runs: `runs/player-{p1-s0,base-nothink,base-think}-vs20/`; adapters `runs/players/p1-s0/`; chain `scripts/train_p1.sh`.
 - P1 by type: pick 4/4, heat 3/3, two 2/3, cool 1/3, clean 0/3, lamp 0/4. First rule alarm in its 10 losses: E1 loop 7
   (repeating `examine X`), E6 1, E2 2 (games 15 and 17: really ran out of search steps). 3 of the 10 wins were in rooms with no won train game.
 - **P1 + B1 RULES DONE (2026-12-27), same 20 games: 9 wins (P1 alone 10): 0 rescued, 1 harmed (game 12).** P1 ignores feedback: on 306
   alarms it repeated the rejected action 285 times (E1 266/269). The 4B did so 3 of 293 times (its 60 valid_unseen games, other games).
-  Likely cause (hypothesis): P1 never saw feedback in training. Run: `runs/live-b1-player-p1-s0-vs20/`, script `runs/play_p1_b1.sh`.
+  Likely cause (hypothesis): P1 never saw feedback in training. Run: `runs/live-b1-player-p1-s0-vs20/`, script `scripts/play_p1_b1.sh`.
 - So don't run P1 + critic / B4 as is: they use the same feedback channel. **P1-FB DONE (2026-12-27, D-016), same 20 games: 16 alone, 18 with B1**
   (4B 11; P1 10 / 9). Repeats 1 of 47 alarms (P1 285/306). With rules: 2 rescued (2, 9), 0 harmed. Lost: 15, 17 (target never seen).
-  Data `runs/sft-agent/p1-fb/`; adapters `runs/players/p1fb-s0/` (checkpoint 3582, lowest val loss); `runs/train_p1fb.sh`; runs
+  Data `runs/sft-agent/p1-fb/`; adapters `runs/players/p1fb-s0/` (checkpoint 3582, lowest val loss); `scripts/train_p1fb.sh`; runs
   `player-p1fb-s0-vs20`, `live-b1-player-p1fb-s0-vs20`. No test game or prompt in training; games 14, 16, 20 share task+room with one.
   Confound: more data and planner targets, so the cause of 10 -> 16 is open. **Reworded test DONE (2027-01-01, D-017):**
   18/20 with both new wordings, same games won, 1 repeat of 31 alarms each. One-step probe on 147 situations (valid_seen 21-60): correct
-  82% without a note, 84-88% with; repeats 8 -> 0. So wording doesn't matter, but use of the REASON is unproven. `runs/reworded_test.sh`,
-  `run_live.py --wording`, `src/reworded.py`, `src/probe_feedback.py`. Next: same alarms with a no-reason note; then C2/B4 on P1-FB; a control
+  82% without a note, 84-88% with; repeats 8 -> 0. So wording doesn't matter, but use of the REASON is unproven. `scripts/reworded_test.sh`,
+  `run_live.py --wording`, `src/critic/reworded.py`, `src/player/probe_feedback.py`. Next: same alarms with a no-reason note; then C2/B4 on P1-FB; a control
   trained without feedback notes; then valid_unseen. Next benchmark ideas: ProcWorld (no code link found), ScienceWorld.
-- Players run through `src/player_server.py` (mlx, imitates Ollama; same sampling as the 4B); `ALFWORLD_MODEL_URL` points the runner at it.
+- Players run through `src/agent/player_server.py` (mlx, imitates Ollama; same sampling as the 4B); `ALFWORLD_MODEL_URL` points the runner at it.
 - The untrained 0.6B often copies the list bullet ("- move ..."), which the frozen parser counts as invalid. Count these
   separately before blaming its choices.
 - Still open: user's hand check (label-check-50.md), supervisor on B1 finding, offline test on valid_unseen,
@@ -44,11 +44,11 @@ _Last updated: 2027-01-01_
 **Task 1: smoke test (3/5) and run 2 (13/20) done; failures analysed.** The project follows the supervisor's
 plan, **Environment-Aware Causal Debugging for LLM Agents**: a reasoning SLM runs
 zero-shot on ALFWorld and we collect its thinking traces. Later, a separate small critic
-is fine-tuned on its failures. See D-003 to D-006 in `DECISIONS.md` and `MEETINGS.md`.
+is fine-tuned on its failures. See D-003 to D-006 in `DECISIONS.md` and `planning/MEETINGS.md`.
 
 ## Must-read for a new session
 1. `references/task1-prompt.md`: the task brief and its **strict approval rules** (§11).
-2. `MEETINGS.md`: what the supervisor agreed and clarified.
+2. `planning/MEETINGS.md`: what the supervisor agreed and clarified.
 3. `COMMANDS.md`: every command run so far, explained. **Keep appending to it.**
 
 ## Established (2026-11-01)
@@ -103,14 +103,14 @@ test, so 30→50 steps rescued nothing.
 
 ## Phase 2 plan (2026-11-08)
 - Plan PDFs: `reports/01-alfworld-splits-and-labelling.pdf` and `reports/02-phase2-critic-plan.pdf` (v2).
-- Literature check done (see `LITERATURE.md`, "Phase 2 related work"). **The Intervention Paradox
+- Literature check done (see `literature/LITERATURE.md`, "Phase 2 related work"). **The Intervention Paradox
   (arXiv:2602.03338) already has a 0.6B outcome-trained critic on ALFWorld that predicts failure
   well but barely helps.** The plan is reframed: our typed, step-level, environment-grounded critic
   (with traces) vs their style of critic (baseline B4).
 
 ## Phase 2 train collection: STOPPED after game 76 (2026-11-16 night) for the oracle test (D-007)
-- Detached handover `runs/handover_to_oracle.sh` (log `runs/handover.log`) stops the train run once game 76
-  finishes, then starts `src/oracle_critic.py` (log `runs/oracle.log`). Resume train later with the COMMANDS.md
+- Detached handover `scripts/handover_to_oracle.sh` (log `runs/handover.log`) stops the train run once game 76
+  finishes, then starts `src/labelling/oracle_critic.py` (log `runs/oracle.log`). Resume train later with the COMMANDS.md
   command (game 77 reruns from scratch). 39/75 succeeded before the stop.
 - Plan v2 handed over from another session; it is the current plan (RQ, H1–H3, B0–B4, C1/C2,
   splits, ~230 h of compute in chunks of up to ~60 h). The details are in `reports/02-phase2-critic-plan.pdf`.
@@ -121,7 +121,7 @@ test, so 30→50 steps rescued nothing.
   Tested on 2 train games × 1 step. The valid_unseen pilot game list is unchanged.
 - Not yet: supervisor sign-off on v2, the parallel-throughput test, the 40 valid_seen runs, the 40 new test games, the labeller (check replay determinism first).
 
-## Labeller (2026-11-14): `src/label_runs.py`, v0.3
+## Labeller (2026-11-14): `src/labelling/label_runs.py`, v0.3
 - Replays each saved run in ALFWorld (no model), reads the hidden facts, and asks the PDDL planner
   (policy_commands) for the remaining plan at every step. Labels: NO_ACTION, E1 loop, E2 state
   hallucination, E3 wrong object, E4 ignored target, E5 missed goal action, R unexplained regress, OK.
@@ -217,7 +217,7 @@ test, so 30→50 steps rescued nothing.
 
 ## Labelling games 208-263 + R review (2026-11-22, v0.4.1): no new type
 - 208-239: 16 success, 16 failure; 240-263: 16 success, 8 failure. Game 234 INCOMPLETE (8/50 steps, slow
-  planner; a success). Labelled by the watcher runs/label_until.sh (stopped after 260). Train run at game 266.
+  planner; a success). Labelled by the watcher scripts/label_until.sh (stopped after 260). Train run at game 266.
 - 10 R steps in 9 games: carrying a wrong object after E3 (208, 216, 237, 257), closing a receptacle on a wrong
   object (233, 261, like 173), and the "puts the target down at a non-goal place" candidate (239 after E6; 260,
   a look-at-under-lamp task). Candidate now 8 R steps, 4 of them look-at tasks. Still watch-only.
@@ -236,8 +236,8 @@ test, so 30→50 steps rescued nothing.
 ## valid_seen run + pair builder (started 2026-11-24 00:43)
 - valid_seen run: 60 games (10 per type; user chose 60 over plan v2's 40, D-011), same agent settings as train.
   Detached: runs/valid-seen-60/, log runs/valid-seen-60.log, ~30 h. Labelling watcher
-  `runs/label_until.sh runs/valid-seen-60 060` labels games as they finish (log runs/label-valid-seen-60.log).
-- `src/build_pairs.py` (new): one pre-action example per labelled step. input_c1 (with truncated thinking,
+  `scripts/label_until.sh runs/valid-seen-60 060` labels games as they finish (log runs/label-valid-seen-60.log).
+- `src/critic/build_pairs.py` (new): one pre-action example per labelled step. input_c1 (with truncated thinking,
   start+end 2000 chars) / input_c2 (no thinking); k=5 past steps; target {status, error_type, feedback
   (visible-only templates), suggested_action (planner next, only if no hidden info)}; outcome for B4.
   R and NO_ACTION left out (counted). `--e1-max-per-loop N` caps long loops (decision still open).
@@ -261,13 +261,13 @@ test, so 30→50 steps rescued nothing.
 - 2 valid games are other trials of the same task + room as a train game (016~train 238, 021~train 021).
 - Pilot labels (runs/labels/20tasks-50steps) reclassified to v0.4.1: 46 OK->E1, no first error changed
   (backup -v0.4-backup). Pilot config = current agent (prompt, model params, seeds), so it is reusable as B0.
-- docs/EXPERIMENT_PLAN.md written (draft): data, critics, training, selection rule (τ at <=5% alarm on OK),
+- docs/planning/EXPERIMENT_PLAN.md written (draft): data, critics, training, selection rule (τ at <=5% alarm on OK),
   test, hypothesis tests, gates. OPEN: E1 cap, intercept-and-retry live loop.
 
 ## Critic training (started 2026-11-27 ~00:25, detached)
-- User approved mlx-lm + Qwen3-0.6B + GPU jobs (D-012). `.venv-train` (mlx-lm 0.32.2). `src/make_sft_data.py`
-  -> runs/sft/{c1,c2,b4}; `src/score_critic.py` (one forward pass per example: P(error) vs P(ok), type digit;
-  metrics + τ rule); `runs/critics/lora.yaml`; chain `runs/train_critics.sh` (B2 score, then c1/c2/b4 x seeds
+- User approved mlx-lm + Qwen3-0.6B + GPU jobs (D-012). `.venv-train` (mlx-lm 0.32.2). `src/critic/make_sft_data.py`
+  -> runs/sft/{c1,c2,b4}; `src/critic/score_critic.py` (one forward pass per example: P(error) vs P(ok), type digit;
+  metrics + τ rule); `configs/lora-critics.yaml`; chain `scripts/train_critics.sh` (B2 score, then c1/c2/b4 x seeds
   0,1: train ~2.5 h + score 4 checkpoints ~1 h each; ~22 h total). Log runs/critics/train.log. Rerunnable.
 - 2026-11-27: training OOM-crashed at ~iter 100 (batch of long examples) and sat idle a day. Fixed with
   grad_checkpoint: true (worst-case 40 longest examples tested OK); restarted 2026-11-28 00:30. ~3.5 h/run.
@@ -276,7 +276,7 @@ test, so 30→50 steps rescued nothing.
   C2 0.75 / 0.91 (no trace effect yet); B4 failure AUROC 0.75 at 2k (scoring). All below B1 (0.92 / 0.95) on
   every type, incl. E4 (B1 0.64, C1 0.53). Seed 1 runs next (~12 h).
 - Scorer memory leak fixed (full-vocab logits per position; killed at ~156 examples). Now flat ~1.5 GB.
-- **B1 rule critic** (`src/rule_critic.py`, CPU): error F1 0.95, macro-F1 0.92 on valid_seen (D-013,
+- **B1 rule critic** (`src/critic/rule_critic.py`, CPU): error F1 0.95, macro-F1 0.92 on valid_seen (D-013,
   docs/results/b1-rule-critic-valid-seen.md). The labels are almost fully visible-rule-predictable, which
   threatens H3 and the point of a learned critic. Must go to the supervisor before the live test.
 
@@ -284,13 +284,13 @@ test, so 30→50 steps rescued nothing.
 - User budget ~120 h (max 140). Plan ~118 h: seed-1 training, B0 on 40 new valid_unseen games, live B4 -> C1 -> B1
   on 60 games with prefix reuse. Dropped: live C2, 1.7B critic.
 - Queued, all detached, each waits for the previous:
-  1. runs/train_critics.sh (seed 1 of c1/c2/b4; ends ~02:00 2026-11-29)
-  2. runs/after_training.sh -> B0: run_alfworld valid_unseen 60 into runs/valid-unseen-60 (games 1-20 = pilot,
+  1. scripts/train_critics.sh (seed 1 of c1/c2/b4; ends ~02:00 2026-11-29)
+  2. scripts/after_training.sh -> B0: run_alfworld valid_unseen 60 into runs/valid-unseen-60 (games 1-20 = pilot,
      copied in with their v0.4.1 labels; checked the 60-game list starts with the pilot 20) + label watcher.
-  3. runs/live_chain.sh -> live b4, c1 (critic_server.py on seed-0 best ckpt + τ), then b1. Log runs/live.log.
+  3. scripts/live_chain.sh -> live b4, c1 (critic_server.py on seed-0 best ckpt + τ), then b1. Log runs/live.log.
      Stops if B0 is incomplete (e.g. after a sleep): then restart B0, then the chain.
-- New code: src/run_live.py (agent + critic loop, prefix reuse with prompt/response checks, rejected proposal
-  kept, one retry with feedback + suggested action), src/critic_server.py (HTTP, mlx). rule_critic.check now
+- New code: src/agent/run_live.py (agent + critic loop, prefix reuse with prompt/response checks, rejected proposal
+  kept, one retry with feedback + suggested action), src/critic/critic_server.py (HTTP, mlx). rule_critic.check now
   returns (type, hint). Tested: stub agent with b1 and c1 on valid_seen (full replays reproduce B0; feedback
   reaches the prompt; C1 generates its own feedback JSON). Not yet tested with the real agent.
 

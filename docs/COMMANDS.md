@@ -9,7 +9,7 @@ resumes where it stopped.
 **Final experiment for the 0.6B player** (D-018; trains 2 players, then 120 games; also the restart command, finished parts are skipped,
 an unfinished training starts again from zero; keep the charger in and the lid open):
 ```bash
-( nohup caffeinate -ims src/run_final.sh >> runs/final/final.log 2>&1 < /dev/null & )
+( nohup caffeinate -ims src/final/run_final.sh >> runs/final/final.log 2>&1 < /dev/null & )
 ```
 Progress:
 ```bash
@@ -17,12 +17,12 @@ grep "^==" runs/final/final.log | tail -2; tail -n 2 runs/players/p1ctrl-s0.trai
 ```
 Results table (works on partial results; the main tests appear once all unseen games are finished):
 ```bash
-python3 src/final_report.py
+python3 src/final/final_report.py
 ```
 
 **Train + score all critics** (detached, ~22 h; rerun the same command after a stop: finished parts are skipped):
 ```bash
-( nohup caffeinate -ims runs/train_critics.sh >> runs/critics/train.log 2>&1 < /dev/null & )
+( nohup caffeinate -ims scripts/train_critics.sh >> runs/critics/train.log 2>&1 < /dev/null & )
 ```
 Training progress:
 ```bash
@@ -42,20 +42,20 @@ grep "^==\|^\[" runs/live.log | tail -2; tail -1 runs/live.log
 ```
 Restart after a stop (B0 first, then the live chain; finished games are skipped):
 ```bash
-( nohup caffeinate -ims .venv/bin/python -u src/run_alfworld.py --split valid_unseen --n-tasks 60 --seed 0 --sample-seed 0 --out runs/valid-unseen-60 --resume >> runs/valid-unseen-60.log 2>&1 < /dev/null & )
+( nohup caffeinate -ims .venv/bin/python -u src/agent/run_alfworld.py --split valid_unseen --n-tasks 60 --seed 0 --sample-seed 0 --out runs/valid-unseen-60 --resume >> runs/valid-unseen-60.log 2>&1 < /dev/null & )
 ```
 ```bash
-( nohup caffeinate -ims runs/live_chain.sh >> runs/live.log 2>&1 < /dev/null & )
+( nohup caffeinate -ims scripts/live_chain.sh >> runs/live.log 2>&1 < /dev/null & )
 ```
 
 **Rule critic B1 on valid_seen** (seconds, CPU):
 ```bash
-.venv/bin/python src/rule_critic.py
+.venv/bin/python src/critic/rule_critic.py
 ```
 
 **Start / resume the valid_seen run (60 games, for picking the critic checkpoint):**
 ```bash
-( nohup caffeinate -ims .venv/bin/python -u src/run_alfworld.py --split valid_seen --n-tasks 60 --seed 0 --sample-seed 0 --out runs/valid-seen-60 --resume >> runs/valid-seen-60.log 2>&1 < /dev/null & )
+( nohup caffeinate -ims .venv/bin/python -u src/agent/run_alfworld.py --split valid_seen --n-tasks 60 --seed 0 --sample-seed 0 --out runs/valid-seen-60 --resume >> runs/valid-seen-60.log 2>&1 < /dev/null & )
 ```
 Its current game and step:
 ```bash
@@ -63,17 +63,17 @@ grep "^\[" runs/valid-seen-60.log | tail -1; tail -1 runs/valid-seen-60.log
 ```
 Label its games as they finish (stops by itself after game 60):
 ```bash
-( nohup caffeinate -ims runs/label_until.sh runs/valid-seen-60 060 >/dev/null 2>&1 < /dev/null & )
+( nohup caffeinate -ims scripts/label_until.sh runs/valid-seen-60 060 >/dev/null 2>&1 < /dev/null & )
 ```
 
 **Build the critic training pairs** (seconds; writes runs/pairs/<run>.jsonl + .stats.json):
 ```bash
-.venv/bin/python src/build_pairs.py runs/train-300
+.venv/bin/python src/critic/build_pairs.py runs/train-300
 ```
 
 **Start / resume the train run (Phase 2, 300 games; DONE 2026-11-23):**
 ```bash
-( nohup caffeinate -ims .venv/bin/python -u src/run_alfworld.py --split train --n-tasks 300 --out runs/train-300 --resume >> runs/train-300.log 2>&1 < /dev/null & )
+( nohup caffeinate -ims .venv/bin/python -u src/agent/run_alfworld.py --split train --n-tasks 300 --out runs/train-300 --resume >> runs/train-300.log 2>&1 < /dev/null & )
 ```
 
 **Is it running?** (prints a line if yes)
@@ -106,22 +106,22 @@ grep "^\[" runs/train-300.log | tail -1; grep "so far" runs/train-300.log | tail
 
 **Label the finished games that have no labels yet** (background; CPU only, can run alongside the train run):
 ```bash
-( nohup caffeinate -ims .venv/bin/python -u src/label_runs.py runs/train-300 --skip-existing --workers 4 >> runs/label.log 2>&1 < /dev/null & )
+( nohup caffeinate -ims .venv/bin/python -u src/labelling/label_runs.py runs/train-300 --skip-existing --workers 4 >> runs/label.log 2>&1 < /dev/null & )
 ```
 
 **Re-apply the fast rules (E6, E1) to existing labels** (seconds; used for the v0.4.1 E1 fix):
 ```bash
-.venv/bin/python src/label_runs.py runs/train-300 --reclassify
+.venv/bin/python src/labelling/label_runs.py runs/train-300 --reclassify
 ```
-Same for the 20 pilot games (done 2026-11-26): `.venv/bin/python src/label_runs.py runs/20tasks-50steps --reclassify`
+Same for the 20 pilot games (done 2026-11-26): `.venv/bin/python src/labelling/label_runs.py runs/20tasks-50steps --reclassify`
 
 **Oracle test** (stop the train run first: both need the GPU). Same command to restart after a stop or sleep: it resumes mid-game. ~35–40 h worst case:
 ```bash
-( nohup caffeinate -ims .venv/bin/python -u src/oracle_critic.py >> runs/oracle.log 2>&1 < /dev/null & )
+( nohup caffeinate -ims .venv/bin/python -u src/labelling/oracle_critic.py >> runs/oracle.log 2>&1 < /dev/null & )
 ```
 Oracle progress / results so far:
 ```bash
-grep "^\[game" runs/oracle.log | tail -1; .venv/bin/python src/oracle_critic.py --summary
+grep "^\[game" runs/oracle.log | tail -1; .venv/bin/python src/labelling/oracle_critic.py --summary
 ```
 
 **Current game + step only** (step N of max 50):
@@ -280,12 +280,12 @@ results and the environment never get committed. The file doesn't need to exist 
 check.
 
 ```bash
-.venv/bin/python -m py_compile src/run_alfworld.py
+.venv/bin/python -m py_compile src/agent/run_alfworld.py
 ```
 Compiles the file without running it. This is the fastest way to catch syntax errors.
 
 ```bash
-.venv/bin/python src/run_alfworld.py --list
+.venv/bin/python src/agent/run_alfworld.py --list
 ```
 Prints which games *would* run, then exits. Running it twice gave identical output, so
 selection is deterministic (fixed `--seed`).
@@ -323,13 +323,13 @@ Expected: `Python 3.11.x`.
 
 ### Step 3: preview which 5 games will run (no model calls, instant)
 ```bash
-python src/run_alfworld.py --list
+python src/agent/run_alfworld.py --list
 ```
 Expected: 5 games from `valid_unseen`, one per task type.
 
 ### Step 4: run the smoke test
 ```bash
-python src/run_alfworld.py --n-tasks 5
+python src/agent/run_alfworld.py --n-tasks 5
 ```
 - It prints one line per step: step number, seconds, whether the action was valid, and
   the action.
@@ -388,7 +388,7 @@ python -c "import json,sys; d=json.load(open(sys.argv[1])); s=d['steps'][0]; pri
 
 ## 2026-11-01 · Inspecting the first smoke test (run by Claude, read-only)
 
-The user ran `python src/run_alfworld.py --n-tasks 5 --max-steps 30`. Output went to
+The user ran `python src/agent/run_alfworld.py --n-tasks 5 --max-steps 30`. Output went to
 `runs/20261101-150036/`.
 
 ```bash
@@ -428,11 +428,11 @@ This is used **only for analysis**; the agent never sees it.
 
 ## 2026-11-01 · Second run: 20 tasks, 50 steps (D-006)
 
-Changed by Claude: the default `--n-tasks` is now 20 (one line in `src/run_alfworld.py`),
+Changed by Claude: the default `--n-tasks` is now 20 (one line in `src/agent/run_alfworld.py`),
 checked with `py_compile` and `--list`.
 
 ```bash
-sed -i '' 's/default=5)/default=20)/' src/run_alfworld.py
+sed -i '' 's/default=5)/default=20)/' src/agent/run_alfworld.py
 ```
 `sed` (stream editor) edits text in place; `s/old/new/` replaces the first match on each
 line. On macOS, `-i ''` means "edit the file in place without making a backup copy". On
@@ -444,8 +444,8 @@ it in the evening.
 
 ```bash
 source .venv/bin/activate
-python src/run_alfworld.py --list
-caffeinate -i python -u src/run_alfworld.py --out runs/20tasks-50steps 2>&1 | tee runs/20tasks-50steps/console.log
+python src/agent/run_alfworld.py --list
+caffeinate -i python -u src/agent/run_alfworld.py --out runs/20tasks-50steps 2>&1 | tee runs/20tasks-50steps/console.log
 ```
 - `caffeinate -i` is a macOS tool that stops the Mac going to sleep while the command
   after it is running. It ends by itself when the run finishes.

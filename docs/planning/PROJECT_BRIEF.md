@@ -6,9 +6,9 @@ _Last updated: 2026-11-02 · Task 1, Phase 1: runs done, failure analysis next_
 
 **Environment-Aware Causal Debugging for LLM Agents**. First environment: **ALFWorld**.
 
-Sources: [Task 1 prompt](references/task1-prompt.md) ·
-[meeting minutes](references/meeting-minutes-slm-critic.md) ·
-[clarifications meeting](references/clarifications-meeting-t1.md). Summary in
+Sources: [Task 1 prompt](../references/task1-prompt.md) ·
+[meeting minutes](../references/meeting-minutes-slm-critic.md) ·
+[clarifications meeting](../references/clarifications-meeting-t1.md). Summary in
 [`MEETINGS.md`](MEETINGS.md).
 
 ## The idea
@@ -40,7 +40,7 @@ agent. That isn't in scope yet.
 | 2 | Prepare ALFWorld: understand its interface and reuse the existing code | **Done** |
 | 3 | Run the SLM zero-shot in a plain loop: observe → think → act. No ToT/GoT/reflection | **Done**: 5-task smoke test + 20-task run |
 | 4 | Collect traces and trajectories: raw outputs kept separate from parsed fields; log invalid actions, errors, time, tokens | **Done** (526 steps, all with traces) |
-| 5 | Evaluate: success rate, steps, invalid actions, time, tokens; plus trace quality (present at every step? consistent with the action? loops?) | **Done** for run 2: 13/20 ([results](results/run2-20tasks-50steps.md)) |
+| 5 | Evaluate: success rate, steps, invalid actions, time, tokens; plus trace quality (present at every step? consistent with the action? loops?) | **Done** for run 2: 13/20 ([results](../results/run2-20tasks-50steps.md)) |
 | 6 | Failure analysis: build a taxonomy from real evidence and separate exploration from mistakes | **Draft**: 7 failures read; rubric still needed |
 | — | Critic SLM fine-tuning | **Not now** |
 
@@ -64,7 +64,7 @@ AgentDebug ([arXiv:2509.25370](https://arxiv.org/abs/2509.25370)) uses a large p
 LLM (GPT-4.1) as the debugger. Our plan differs: a **small, fine-tuned critic** working on a
 reasoning SLM's own traces. AgentDebug's ALFWorld results with Qwen3-8B give a rough
 reference point. They aren't a like-for-like comparison: different prompts, agent
-structure and task split. See [`LITERATURE.md`](LITERATURE.md).
+structure and task split. See [`../literature/LITERATURE.md`](../literature/LITERATURE.md).
 
 ## Open questions
 

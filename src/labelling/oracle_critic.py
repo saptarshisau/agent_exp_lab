@@ -17,10 +17,10 @@ Which error starts the live part: the first E1/E3/E4/E5/E6, or an E2 that is not
 not an error.
 
 Usage:
-    .venv/bin/python src/oracle_critic.py                    # all arms, default games
-    .venv/bin/python src/oracle_critic.py --games 2 21 --arms A C
-    .venv/bin/python src/oracle_critic.py --summary          # rescue rates + exact McNemar
-    .venv/bin/python src/oracle_critic.py --stub --max-steps 12 --out runs/oracle-stub  # no GPU
+    .venv/bin/python src/labelling/oracle_critic.py                    # all arms, default games
+    .venv/bin/python src/labelling/oracle_critic.py --games 2 21 --arms A C
+    .venv/bin/python src/labelling/oracle_critic.py --summary          # rescue rates + exact McNemar
+    .venv/bin/python src/labelling/oracle_critic.py --stub --max-steps 12 --out runs/oracle-stub  # no GPU
 Output: runs/oracle/<arm>/task_NNN.json. Safe to stop and restart: finished games are skipped.
 """
 
@@ -32,9 +32,9 @@ import sys
 import time
 from math import comb
 
-sys.path.insert(0, os.path.dirname(__file__))
-import label_runs as L                     # also installs the planner cache
-from run_alfworld import SYSTEM_PROMPT, build_user_prompt, ollama, parse_action
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # src/
+import labelling.label_runs as L                     # also installs the planner cache
+from agent.run_alfworld import SYSTEM_PROMPT, build_user_prompt, ollama, parse_action
 
 RUN_DIR, LABEL_DIR = "runs/train-300", "runs/labels/train-300"
 # Usable failures from the batch-1/2 review (docs/HANDOFF.md)

@@ -6,10 +6,10 @@
       (outcome-trained critic, Intervention Paradox style; same input as C1 so only the label differs)
 
 Train = the train-split pairs (default: the E1-capped file); valid = a fixed random subset of the
-valid_seen pairs, only for mlx-lm's loss printout. Checkpoints are chosen by src/score_critic.py on
+valid_seen pairs, only for mlx-lm's loss printout. Checkpoints are chosen by src/critic/score_critic.py on
 ALL valid_seen pairs, not by this loss.
 
-Usage:  .venv-train/bin/python src/make_sft_data.py      # -> runs/sft/{c1,c2,b4}/{train,valid}.jsonl
+Usage:  .venv-train/bin/python src/critic/make_sft_data.py      # -> runs/sft/{c1,c2,b4}/{train,valid}.jsonl
 """
 
 import argparse

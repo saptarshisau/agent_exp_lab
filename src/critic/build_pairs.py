@@ -18,8 +18,8 @@ steps are left out by default and counted in the stats file. Every example keeps
 capping long E1 loops are made later and reproducibly (--e1-max-per-loop).
 
 Usage:
-    .venv/bin/python src/build_pairs.py runs/train-300                  # -> runs/pairs/train-300.jsonl
-    .venv/bin/python src/build_pairs.py runs/valid-seen-60
+    .venv/bin/python src/critic/build_pairs.py runs/train-300                  # -> runs/pairs/train-300.jsonl
+    .venv/bin/python src/critic/build_pairs.py runs/valid-seen-60
 """
 
 import argparse

@@ -6,7 +6,7 @@ Main comparisons, on the 60 valid_unseen games only (exact McNemar, Holm-correct
   3. P1-FB with rules  vs  P1-FB, no-reason note  does the reason matter?
 Everything else printed here is descriptive.
 
-Usage:  python3 src/final_report.py      # also writes runs/final/report.json
+Usage:  python3 src/final/final_report.py      # also writes runs/final/report.json
 """
 
 import glob

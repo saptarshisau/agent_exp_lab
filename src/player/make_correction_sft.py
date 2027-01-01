@@ -11,7 +11,7 @@ Loops keep at most 3 random steps per repeated action per game; every type is ca
 
 Output: runs/sft-agent/corrections/train.jsonl, runs/sft-agent/p1-fb/ = P1's good moves + corrections, and
 runs/sft-agent/p1-ctrl/ = the same examples and answers without the notes (control for "just more data", D-018).
-Usage:  .venv-train/bin/python src/make_correction_sft.py
+Usage:  .venv-train/bin/python src/player/make_correction_sft.py
 """
 
 import argparse
@@ -20,13 +20,15 @@ import json
 import os
 import random
 import re
+import sys
 from collections import Counter, defaultdict
 
 from transformers import AutoTokenizer
 
-from build_pairs import feedback as template
-from make_agent_sft import messages
-from rule_critic import check
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # src/
+from critic.build_pairs import feedback as template
+from player.make_agent_sft import messages
+from critic.rule_critic import check
 
 
 def note(prompt, action, fb, suggested):

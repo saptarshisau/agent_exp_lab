@@ -8,8 +8,8 @@ project · **recalled** = from prior knowledge, not yet re-verified · **to-read
 **Where LLM Agents Fail and How They Can Learn From Failures**, by Zhu et al., Sep 2025
 ([arXiv:2509.25370](https://arxiv.org/abs/2509.25370)). Code:
 github.com/ulab-uiuc/AgentDebug ("will be available" at publication; not checked). Local
-copy: [`references/agentdebug-2509.25370.pdf`](references/agentdebug-2509.25370.pdf).
-Slides: [`references/agentdebug-presentation.pptx`](references/agentdebug-presentation.pptx).
+copy: [`../references/agentdebug-2509.25370.pdf`](../references/agentdebug-2509.25370.pdf).
+Slides: [`../references/agentdebug-presentation.pptx`](../references/agentdebug-presentation.pptx).
 **Status: read in full (2026-11-01).**
 
 **Contributions:**

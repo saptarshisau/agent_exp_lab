@@ -5,11 +5,11 @@ output (thinking + answer) separately from the parsed action, plus what the envi
 said back. Nothing is corrected or dropped: invalid or empty answers are logged as-is.
 
 Usage (from the repo root):
-    .venv/bin/python src/run_alfworld.py --list              # show which games would run
-    .venv/bin/python src/run_alfworld.py                     # run 20 tasks, max 50 steps each
-    .venv/bin/python src/run_alfworld.py --split train --n-tasks 300 --out runs/train-300 --resume
+    .venv/bin/python src/agent/run_alfworld.py --list              # show which games would run
+    .venv/bin/python src/agent/run_alfworld.py                     # run 20 tasks, max 50 steps each
+    .venv/bin/python src/agent/run_alfworld.py --split train --n-tasks 300 --out runs/train-300 --resume
         # long run; safe to stop with Ctrl+C and start again with the same command
-See docs/ARCHITECTURE.md for the design and docs/COMMANDS.md for step-by-step instructions.
+See docs/planning/ARCHITECTURE.md for the design and docs/COMMANDS.md for step-by-step instructions.
 """
 
 import argparse
@@ -28,7 +28,7 @@ import textworld
 import textworld.gym
 from alfworld.agents.environment.alfred_tw_env import AlfredDemangler, AlfredInfos
 
-OLLAMA_URL = os.environ.get("ALFWORLD_MODEL_URL", "http://localhost:11434")  # or src/player_server.py
+OLLAMA_URL = os.environ.get("ALFWORLD_MODEL_URL", "http://localhost:11434")  # or src/agent/player_server.py
 DATA_DIR = os.path.expanduser("~/.cache/alfworld/json_2.1.1")
 
 # The six ALFWorld task types, in the order ALFWorld defines them.

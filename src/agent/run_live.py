@@ -9,13 +9,13 @@ recorded output is reused instead of calling the agent (marked "replayed"). Ever
 the prompt and the environment's response equal B0's; on any mismatch the run switches to live calls and
 the step is flagged. After the first alarm every step calls the agent.
 
-Critics:  b1 = rules in this process (src/rule_critic.py);  c1 / c2 / b4 = HTTP to src/critic_server.py.
+Critics:  b1 = rules in this process (src/critic/rule_critic.py);  c1 / c2 / b4 = HTTP to src/critic/critic_server.py.
 Nothing is corrected or dropped: rejected proposals, feedback and both raw outputs are kept per step.
 
 Usage (B0 must exist for the games):
-  .venv/bin/python -u src/run_live.py b1 --b0 runs/valid-unseen-60
-  .venv/bin/python -u src/run_live.py c1 --b0 runs/valid-unseen-60      # critic_server.py c1 must be running
-  .venv/bin/python -u src/run_live.py b1 --b0 runs/valid-seen-60 --games 2 --stub-agent --out runs/live-test
+  .venv/bin/python -u src/agent/run_live.py b1 --b0 runs/valid-unseen-60
+  .venv/bin/python -u src/agent/run_live.py c1 --b0 runs/valid-unseen-60      # critic_server.py c1 must be running
+  .venv/bin/python -u src/agent/run_live.py b1 --b0 runs/valid-seen-60 --games 2 --stub-agent --out runs/live-test
 """
 
 import argparse
@@ -26,11 +26,11 @@ import sys
 import time
 import urllib.request
 
-sys.path.insert(0, os.path.dirname(__file__))
-import run_alfworld as RA  # noqa: E402
-from build_pairs import feedback as feedback_template, render_input  # noqa: E402
-import reworded  # noqa: E402
-from rule_critic import check as rule_check  # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # src/
+import agent.run_alfworld as RA  # noqa: E402
+from critic.build_pairs import feedback as feedback_template, render_input  # noqa: E402
+from critic import reworded  # noqa: E402
+from critic.rule_critic import check as rule_check  # noqa: E402
 
 CRITIC_URL = "http://127.0.0.1:8765"
 
@@ -188,7 +188,7 @@ def main():
     p.add_argument("--out", default=None, help="default: runs/live-<critic>-<b0 name>")
     p.add_argument("--games", type=int, default=None, help="only the first N games (testing)")
     p.add_argument("--wording", default="original", choices=["original", "messages", "all", "noreason"],
-                   help="b1 only: feedback in the training words, reworded, or without the reason (src/reworded.py)")
+                   help="b1 only: feedback in the training words, reworded, or without the reason (src/critic/reworded.py)")
     p.add_argument("--stub-agent", action="store_true", help="no model calls: pick the first admissible action")
     p.add_argument("--model", default="qwen3:4b")
     p.add_argument("--max-steps", type=int, default=50)

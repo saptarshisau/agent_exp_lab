@@ -1,7 +1,7 @@
 # Experiment plan: critic training and test (draft, 2026-11-26)
 
 Fixed **before** any critic is trained. Changes after this point get a dated note at the bottom; nothing
-is re-chosen after looking at valid_unseen. Background: plan v2 (`reports/02-phase2-critic-plan.pdf`),
+is re-chosen after looking at valid_unseen. Background: plan v2 (`../reports/02-phase2-critic-plan.pdf`),
 D-007 to D-011. Status: **draft, pending supervisor sign-off** (items marked OPEN need a decision).
 
 ## 1. Data (all built, labeller v0.4.1)
@@ -85,7 +85,7 @@ Install and download need the user's approval (not done).
 
 ## 7. Gates before training
 
-1. Hand check (`label-check-50.md`): if any error type has < 70% of its items judged right, fix the rule,
+1. Hand check (`../results/label-check-50.md`): if any error type has < 70% of its items judged right, fix the rule,
    relabel and rebuild pairs first.
 2. Decide the E1 handling (§2) and the live-loop design (§5).
 3. Supervisor sign-off on plan v2, the oracle result and this plan.
@@ -94,7 +94,7 @@ Install and download need the user's approval (not done).
 ## Changes
 - 2026-11-27 (before training, D-012): training = one pass (4,000 micro-batches of 2, accumulation 2,
   checkpoints every 1,000), not 2 epochs; E1 cap 3 chosen; B4 input = C1's input; LoRA rank 16, scale 2,
-  dropout 0.05, max length 2,304 (`runs/critics/lora.yaml`). Macro-F1 for checkpoint choice is computed at
+  dropout 0.05, max length 2,304 (`configs/lora-critics.yaml`). Macro-F1 for checkpoint choice is computed at
   each checkpoint's own τ. mlx-lm installed in `.venv-train`.
 - 2026-11-27 (D-013): B1 nearly reproduces the labels on valid_seen (error F1 0.95). Live test on hold
   until the supervisor has seen it.

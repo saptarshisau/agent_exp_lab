@@ -14,7 +14,7 @@ the labeller sees: "Nothing happens." after an admissible action, the planner, h
 The task's object/receptacle names come from the label files; they are the nouns of the task sentence
 (checked: all 380 labelled games), so nothing hidden is used.
 
-Usage:  .venv/bin/python src/rule_critic.py [runs/valid-seen-60]   -> runs/critics/b1/scores/
+Usage:  .venv/bin/python src/critic/rule_critic.py [runs/valid-seen-60]   -> runs/critics/b1/scores/
 """
 
 import argparse
@@ -23,8 +23,8 @@ import os
 import re
 import sys
 
-sys.path.insert(0, os.path.dirname(__file__))
-from score_critic import metrics  # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # src/
+from critic.score_critic import metrics  # noqa: E402
 
 TRANSFORM = {"pick_clean_then_place": "clean", "pick_heat_then_place": "heat", "pick_cool_then_place": "cool"}
 OBJ = r"(\w+ \d+)"

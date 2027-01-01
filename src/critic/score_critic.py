@@ -9,8 +9,8 @@ The sequence is built exactly as in training (mlx-lm applies the chat template t
 Per-example scores go to a .jsonl next to the metrics, so metrics (and bootstrap CIs) can be recomputed.
 
 Usage:
-  .venv-train/bin/python src/score_critic.py c1 --adapters runs/critics/c1-s0     # every checkpoint there
-  .venv-train/bin/python src/score_critic.py b2                                   # base model, no adapter
+  .venv-train/bin/python src/critic/score_critic.py c1 --adapters runs/critics/c1-s0     # every checkpoint there
+  .venv-train/bin/python src/critic/score_critic.py b2                                   # base model, no adapter
 """
 
 import argparse
@@ -22,8 +22,8 @@ import sys
 import tempfile
 from collections import defaultdict
 
-sys.path.insert(0, os.path.dirname(__file__))
-from make_sft_data import prompt  # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # src/
+from critic.make_sft_data import prompt  # noqa: E402
 
 TYPES = ["E1", "E2", "E3", "E4", "E5", "E6"]
 MAX_ALARM_OK = 0.05

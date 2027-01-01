@@ -1,6 +1,6 @@
 # B1 rule critic on valid_seen (2026-11-27)
 
-`src/rule_critic.py`: agent-visible rules only, no model. Scored on all 1,991 valid_seen pairs
+`src/critic/rule_critic.py`: agent-visible rules only, no model. Scored on all 1,991 valid_seen pairs
 (`runs/critics/b1/scores/`). Finding (established, this session):
 
 | | value |

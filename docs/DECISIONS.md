@@ -5,6 +5,13 @@ supersedes the old one and explains why.
 
 ---
 
+### D-019 · 2027-01-01 · Folders by research stage
+- **Decision (user):** `src/` split into `agent`, `labelling`, `critic`, `player`, `final`; `docs/` into `planning`, `literature`, `results`, `reports`,
+  `references`, with PAPER, HANDOFF, DECISIONS and COMMANDS at the top. No behaviour change; older entries had their paths updated too.
+- **Also:** LoRA settings and launch scripts moved from `runs/` (ignored by git) to `configs/` and `scripts/`, so the training can be repeated.
+  `runs/critics/lora.yaml` -> `configs/lora-critics.yaml`, `runs/players/lora.yaml` -> `lora-p1.yaml`, `runs/players/lora-fb.yaml` -> `lora-p1fb.yaml`.
+- **Imports:** scripts add `src/` to the path and import by folder, e.g. `from critic.rule_critic import check`. Run them from the repo root as before.
+
 ### D-018 · 2027-01-01 · One fixed final experiment for the 0.6B player
 - **Decision (user approved the plan):** stop adding side checks on 20 games. Train two more players, then play 60 valid_seen + 60 valid_unseen
   games with fixed setups, then write up. New ideas wait on a "later" list.
@@ -27,7 +34,7 @@ supersedes the old one and explains why.
 - **Still open:** whether the reason matters, or only that a note appears. Test with a no-reason note. (Done in D-018: no difference in wins shown.)
 
 ### D-016 · 2026-12-27 · Teach P1 to use feedback: good moves + correction examples
-- **Decision (user):** Train a fresh 0.6B on P1's 2,758 good moves + 2,017 corrections (`src/make_correction_sft.py` ->
+- **Decision (user):** Train a fresh 0.6B on P1's 2,758 good moves + 2,017 corrections (`src/player/make_correction_sft.py` ->
   `runs/sft-agent/p1-fb/`), then replay the same 20 valid_seen games alone and with B1. Then test with reworded feedback.
 - **Corrections:** prompt + the live runner's feedback note -> a different, correct action. 1,098 from the 4B's real mistakes, 919 made at
   good steps from other actions the rules would flag. E1-E3, E5 400 each, E4 302, E6 115. The player never sees E-tags.
@@ -171,12 +178,12 @@ supersedes the old one and explains why.
 
 ### D-003 · 2026-11-01 · New direction: reasoning SLM on ALFWorld, then a fine-tuned critic (supersedes D-002)
 - **Decision:** The project is now **Environment-Aware Causal Debugging for LLM Agents**,
-  following the supervisor's plan (see [`MEETINGS.md`](MEETINGS.md)). Phase 1 runs a
+  following the supervisor's plan (see [`planning/MEETINGS.md`](planning/MEETINGS.md)). Phase 1 runs a
   pretrained reasoning SLM zero-shot on ALFWorld and collects reasoning traces and
   trajectories. A separate critic SLM is fine-tuned on failures later. AgentDebug
   (arXiv:2509.25370) is the anchor paper. The experience-replay and memory-gating
   questions (D-002, old RQ-1 to RQ-3) are **set aside**, not refuted. The memory
-  literature stays in `LITERATURE.md` as background.
+  literature stays in `literature/LITERATURE.md` as background.
 - **Why:** This is the direction agreed with the supervisor. It is still about agents
   learning from failures, so the repo, its neutral name and its history carry over
   (D-001).

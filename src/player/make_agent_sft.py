@@ -6,7 +6,7 @@ Source: steps labelled OK in the train-split games that the 4B won. The prompt i
   p1-matched: P1 on exactly P2's steps, so P1 vs P2 can be compared on equal data
 valid.jsonl comes from won valid_seen games and is only for the loss printout; players are chosen by playing.
 
-Usage:  .venv-train/bin/python src/make_agent_sft.py      # -> runs/sft-agent/{p1,p2,p1-matched}/
+Usage:  .venv-train/bin/python src/player/make_agent_sft.py      # -> runs/sft-agent/{p1,p2,p1-matched}/
 """
 
 import argparse

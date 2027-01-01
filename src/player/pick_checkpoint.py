@@ -1,6 +1,6 @@
 """Pick a player checkpoint: lowest validation loss among the saved ones. Writes <adapters>/best.json.
 
-Usage:  python3 src/pick_checkpoint.py runs/players/p1-s0 runs/players/p1-s0.train.log
+Usage:  python3 src/player/pick_checkpoint.py runs/players/p1-s0 runs/players/p1-s0.train.log
 """
 import glob
 import json

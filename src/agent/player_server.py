@@ -5,9 +5,9 @@ Sampling is the same as the 4B agent's Ollama defaults (temperature 0.6, top_p 0
 reseeded with the request's seed on every call. Raw text is returned as generated; nothing is corrected.
 
 Usage (in .venv-train):
-  python src/player_server.py --adapters runs/players/p1-s0 --no-think     # P1
-  python src/player_server.py --no-think                                  # untrained, action only
-  python src/player_server.py                                             # untrained, with its own thinking
+  python src/agent/player_server.py --adapters runs/players/p1-s0 --no-think     # P1
+  python src/agent/player_server.py --no-think                                  # untrained, action only
+  python src/agent/player_server.py                                             # untrained, with its own thinking
 """
 
 import argparse

@@ -1,0 +1,20 @@
+# Shared LoRA settings for all critics (EXPERIMENT_PLAN §3). Starting values, not tuned on valid_unseen.
+model: Qwen/Qwen3-0.6B
+train: true
+fine_tune_type: lora
+num_layers: -1
+batch_size: 2
+grad_accumulation_steps: 2   # effective batch 4; batch 4 at 2,304 tokens runs out of GPU memory
+learning_rate: 1.0e-4
+max_seq_length: 2304
+mask_prompt: true
+grad_checkpoint: true        # needed: without it a batch of long examples runs out of GPU memory (~iter 100)
+iters: 4000                  # one pass over the 8,121 capped train examples (micro-batches of 2)
+steps_per_report: 50
+steps_per_eval: 500
+val_batches: 50
+save_every: 1000
+lora_parameters:
+  rank: 16
+  dropout: 0.05
+  scale: 2.0

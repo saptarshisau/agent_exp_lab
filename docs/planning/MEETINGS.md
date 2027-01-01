@@ -8,9 +8,9 @@ Newest first. Each entry summarises the meeting and links to the full source in
 ## Task 1 kickoff: reasoning SLM and critic agent (notes received 2026-11-01; meeting date not stated)
 
 Sources:
-- [Meeting minutes](references/meeting-minutes-slm-critic.md) ([PDF](references/meeting-minutes-slm-critic.pdf))
-- [Clarifications conversation](references/clarifications-meeting-t1.md) ([PDF](references/clarifications-meeting-t1.pdf))
-- [Task 1 prompt](references/task1-prompt.md) ([PDF](references/task1-prompt.pdf)): the brief written from this meeting
+- [Meeting minutes](../references/meeting-minutes-slm-critic.md) ([PDF](../references/meeting-minutes-slm-critic.pdf))
+- [Clarifications conversation](../references/clarifications-meeting-t1.md) ([PDF](../references/clarifications-meeting-t1.pdf))
+- [Task 1 prompt](../references/task1-prompt.md) ([PDF](../references/task1-prompt.pdf)): the brief written from this meeting
 
 ### Agreed plan
 1. **Phase 1, main reasoning SLM:** pick a pretrained, reasoning-capable SLM and run it

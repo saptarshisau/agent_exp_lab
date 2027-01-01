@@ -7,7 +7,7 @@ p_err is computed exactly as in score_critic.py. Only on an alarm, a typed criti
 feedback: greedy decoding after the forced prefix '{"status": "error", "error_type": "E<k>", "feedback": "'.
 B4 gives a fixed generic warning (Intervention Paradox style; its exact wording there is unverified).
 
-Usage:  .venv-train/bin/python src/critic_server.py c1 --adapters runs/critics/c1-s0 [--port 8765]
+Usage:  .venv-train/bin/python src/critic/critic_server.py c1 --adapters runs/critics/c1-s0 [--port 8765]
 """
 
 import argparse
@@ -16,9 +16,9 @@ import os
 import sys
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
-sys.path.insert(0, os.path.dirname(__file__))
-from make_sft_data import prompt  # noqa: E402
-from score_critic import load_model, score  # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # src/
+from critic.make_sft_data import prompt  # noqa: E402
+from critic.score_critic import load_model, score  # noqa: E402
 
 GENERIC = ("Warning: a checker predicts that this action may lead to failing the task. "
            "Reconsider before acting.")

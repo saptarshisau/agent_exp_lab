@@ -5,7 +5,7 @@ where the B1 rules flag a wrong action and one correct action is known (built li
 without the arbitrary "explore" targets). Each is asked four ways: no note, and a note in each wording.
 The player server must be running at ALFWORLD_MODEL_URL.
 
-Usage:  .venv-train/bin/python src/probe_feedback.py p1fb-s0      # -> runs/players/probe-p1fb-s0.jsonl
+Usage:  .venv-train/bin/python src/player/probe_feedback.py p1fb-s0      # -> runs/players/probe-p1fb-s0.jsonl
 """
 
 import json
@@ -15,10 +15,11 @@ import sys
 import urllib.request
 from collections import Counter, defaultdict
 
-import reworded
-from make_agent_sft import SYSTEM_PROMPT
-from make_correction_sft import candidates, note
-from rule_critic import check
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # src/
+from critic import reworded
+from player.make_agent_sft import SYSTEM_PROMPT
+from player.make_correction_sft import candidates, note
+from critic.rule_critic import check
 
 URL, name = os.environ["ALFWORLD_MODEL_URL"], sys.argv[1]
 

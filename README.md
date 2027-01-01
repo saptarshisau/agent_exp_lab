@@ -48,8 +48,14 @@ We fine-tuned Qwen3-0.6B to play. Final test, 60 games in unseen rooms:
 | [docs/PAPER.md](docs/PAPER.md) | Paper draft: data, taxonomy, experiments, results |
 | [docs/HANDOFF.md](docs/HANDOFF.md) | Current state and exact next step |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | What we decided and why |
-| [docs/EXPERIMENT_PLAN.md](docs/EXPERIMENT_PLAN.md) | Critic experiment plan, fixed before training |
-| [docs/LITERATURE.md](docs/LITERATURE.md) | Related work |
+| [docs/planning/EXPERIMENT_PLAN.md](docs/planning/EXPERIMENT_PLAN.md) | Critic experiment plan, fixed before training |
+| [docs/literature/LITERATURE.md](docs/literature/LITERATURE.md) | Related work |
 | [docs/COMMANDS.md](docs/COMMANDS.md) | How to run things |
-| `src/` | Agent runner, labeller, critics, players |
+| `src/agent/` | Play the games: alone, with a checker, and the 0.6B player server |
+| `src/labelling/` | Label every step; the oracle test |
+| `src/critic/` | The checkers: rules (B1) and trained critics (C1, C2, B4) |
+| `src/player/` | Build the 0.6B player's training data |
+| `src/final/` | The 120-game experiment and its report |
+| `configs/` | LoRA training settings |
+| `scripts/` | Launch scripts for the longer runs |
 | `runs/` | Raw outputs and trained models (not in git) |

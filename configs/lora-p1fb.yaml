@@ -1,0 +1,20 @@
+# LoRA settings for the 0.6B players (D-015). Same as the critics except iters.
+model: Qwen/Qwen3-0.6B
+train: true
+fine_tune_type: lora
+num_layers: -1
+batch_size: 2
+grad_accumulation_steps: 2   # effective batch 4; batch 4 at 2,304 tokens runs out of GPU memory
+learning_rate: 1.0e-4
+max_seq_length: 2304
+mask_prompt: true
+grad_checkpoint: true        # needed: without it a batch of long examples runs out of GPU memory (~iter 100)
+iters: 4776                  # about two passes over the 4,775 examples (micro-batches of 2), as for P1
+steps_per_report: 50
+steps_per_eval: 1194
+val_batches: -1              # all validation examples
+save_every: 1194
+lora_parameters:
+  rank: 16
+  dropout: 0.05
+  scale: 2.0

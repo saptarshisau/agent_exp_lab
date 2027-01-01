@@ -480,13 +480,13 @@ Labelling, crashed attempts and idle time are not included.
 
 | Topic | Code | Data (`runs/`, not in git) |
 |---|---|---|
-| Zero-shot agent | `src/run_alfworld.py` | `train-300`, `valid-seen-60`, `valid-unseen-60` |
-| Labeller | `src/label_runs.py` | `labels` |
-| Oracle test | `src/oracle_critic.py` | `oracle` |
-| Rules (B1) | `src/rule_critic.py` | `critics/b1` |
-| Critic data, scoring, server | `src/build_pairs.py`, `src/make_sft_data.py`, `src/score_critic.py`, `src/critic_server.py` | `pairs`, `sft`, `critics` |
-| Live test | `src/run_live.py` | `live-*` |
-| Final experiment | `src/run_final.sh`, `src/final_report.py` | `final` |
-| 0.6B players | `src/make_agent_sft.py`, `src/make_correction_sft.py`, `src/player_server.py`, `src/reworded.py`, `src/probe_feedback.py` | `sft-agent`, `players`, `player-*` |
+| Zero-shot agent | `src/agent/run_alfworld.py` | `train-300`, `valid-seen-60`, `valid-unseen-60` |
+| Labeller | `src/labelling/label_runs.py` | `labels` |
+| Oracle test | `src/labelling/oracle_critic.py` | `oracle` |
+| Rules (B1) | `src/critic/rule_critic.py` | `critics/b1` |
+| Critic data, scoring, server | `src/critic/build_pairs.py`, `src/critic/make_sft_data.py`, `src/critic/score_critic.py`, `src/critic/critic_server.py` | `pairs`, `sft`, `critics` |
+| Live test | `src/agent/run_live.py` | `live-*` |
+| Final experiment | `src/final/run_final.sh`, `src/final/final_report.py` | `final` |
+| 0.6B players | `src/player/make_agent_sft.py`, `src/player/make_correction_sft.py`, `src/agent/player_server.py`, `src/critic/reworded.py`, `src/player/probe_feedback.py` | `sft-agent`, `players`, `player-*` |
 
-Decisions and their reasons are in [DECISIONS.md](DECISIONS.md), and the wider literature is in [LITERATURE.md](LITERATURE.md).
+Decisions and their reasons are in [DECISIONS.md](DECISIONS.md), and the wider literature is in [LITERATURE.md](literature/LITERATURE.md).

@@ -47,15 +47,15 @@ and as a critical mentor. Two documents define how we work. Follow both:
 
 | File                      | Purpose                                                                                           |
 | ------------------------- | ------------------------------------------------------------------------------------------------- |
-| `docs/PROJECT_BRIEF.md`   | Current problem, phases, scope, open questions                                                    |
+| `docs/planning/PROJECT_BRIEF.md`   | Current problem, phases, scope, open questions                                                    |
 | `docs/DECISIONS.md`       | Dated decisions, alternatives, rationale, revisit-if (never delete; supersede)                    |
-| `docs/LITERATURE.md`      | Paper matrix (AgentDebug is the anchor paper)                                                     |
-| `docs/MEETINGS.md`        | Supervisor meetings: agreed plan and clarifications, with links to sources                        |
+| `docs/literature/LITERATURE.md`      | Paper matrix (AgentDebug is the anchor paper)                                                     |
+| `docs/planning/MEETINGS.md`        | Supervisor meetings: agreed plan and clarifications, with links to sources                        |
 | `docs/HANDOFF.md`         | Current state + exact next step, for a fresh session                                              |
 | `docs/COMMANDS.md`        | **Every command run, with an explanation** (the user is learning from it): append to it each time |
-| `docs/ARCHITECTURE.md`    | Phase 1 run loop: components, data flow, trajectory format                                       |
+| `docs/planning/ARCHITECTURE.md`    | Phase 1 run loop: components, data flow, trajectory format                                       |
 | `docs/results/`           | One write-up per run (the raw `runs/` stay git-ignored)                                           |
-| `docs/EXPERIMENT_PLAN.md` | _Create before any run meant to produce critic training data_                                   |
+| `docs/planning/EXPERIMENT_PLAN.md` | _Create before any run meant to produce critic training data_                                   |
 | `docs/STATUS.md`          | _Create when code exists_                                                                         |
 | `docs/references/`        | Original source material (read-only): task prompt, meeting notes, AgentDebug paper                |
 
@@ -69,5 +69,5 @@ and as a critical mentor. Two documents define how we work. Follow both:
 ## Current stage
 
 **Phase 2 (plan v2): critic training.** Train split (300 games) and valid_seen (60) are run, labelled and
-turned into pairs (`runs/pairs/`). See `docs/HANDOFF.md` and `docs/EXPERIMENT_PLAN.md` (draft). Next: hand
+turned into pairs (`runs/pairs/`). See `docs/HANDOFF.md` and `docs/planning/EXPERIMENT_PLAN.md` (draft). Next: hand
 check, supervisor sign-off, then the critics.
