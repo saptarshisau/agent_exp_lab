@@ -7,6 +7,9 @@ _Last updated: 2027-01-01_
   Unseen wins: P1 29 alone / 28 rules; P1-FB 53 / 56 (no-reason 55, B4 52, C2 55); P1-FB seed 1 46 / 53; control 48 / 49.
   **Claim:** feedback notes teach the 0.6B to respond to a checker (repeats 0.5-3% vs control 90%). Not shown: better solo play, or that the reason
   matters. Most of the solo gain over P1 also appears in the control. Full write-up: PAPER §9.7. Table: `python3 src/final/final_report.py`.
+- **How to state the Phase 3 result (clarified 2027-01-01, no new runs):** don't credit 56 vs 28 to the feedback notes, since P1-FB also had more
+  data. The fair test is the control: with rules 56 vs 49 (p=0.039, uncorrected), seed 1 53 vs 49 (p=0.29), so suggestive only. Without the
+  reason, repeats rise from 0.5% to 24% but wins don't clearly change. "Copy 1 / copy 2" in chats = training seeds 0 / 1, not checkpoints.
 - **NEXT: decide the second benchmark with the user** (ScienceWorld or ProcWorld). Then the "later" list: P2 / P1-matched (reasoning), more seeds.
   Still open: the user's hand check of labels, telling the supervisor. Older "Next" notes below are superseded.
 - **`docs/PAPER.md` = full paper draft (2026-12-27), README updated.** Both include the final experiment (updated 2027-01-01).

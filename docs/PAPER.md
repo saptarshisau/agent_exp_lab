@@ -18,7 +18,7 @@ A language model agent that works over many steps can lose a whole task through 
 4. We fine-tuned Qwen3-0.6B as a critic. On 60 games in unseen rooms, it raised the 4B agent from 40 to 57 wins.
 5. **Hand-written if-else rules reached 55 wins on the same games.** We therefore cannot claim that a trained critic is better than rules.
 6. We then asked whether a 0.6B model can be the *main agent*. Trained only on the 4B's good moves, it played reasonably well but ignored feedback. We retrained it with correction examples, and trained a control on the same situations and answers without the feedback notes.
-7. In a final test on 60 unseen-room games, with its comparisons fixed in advance, **the 0.6B agent trained with corrections won 53 alone and 56 with the rules**, against 28 with the rules for the agent trained only on good moves.
+7. In a final test on 60 unseen-room games, with its comparisons fixed in advance, **the 0.6B agent trained with corrections won 53 alone and 56 with the rules**, against 28 with the rules for the agent trained only on good moves. Part of that gap comes from its extra training data: the control, which had the same data without the notes, won 48 alone and 49 with the rules.
 8. **What the feedback notes teach is to respond to a checker.** Agents trained with them repeated 0.5–3% of rejected actions; the control repeated 90%. The notes were not shown to improve play without a checker (53 against the control's 48, p = 0.45 after correction), and removing the reason from the note made no significant difference to wins (56 against 55).
 
 ## 2. Problem and related work
@@ -353,7 +353,7 @@ Feedback stopped every repetition, in all three wordings. However, P1-FB already
 | P1-FB (seeds 0 and 1) | Yes | Yes | Yes |
 | Control | Yes | Yes | **No** |
 
-The control has the same 4,775 situations and answers as P1-FB. Only the note, which quotes the rejected action and gives the feedback, is removed. Every player played the 60 seen-room and the 60 unseen-room games. Seen-room games helped choose the checkpoints, so the conclusions rest on the unseen rooms.
+The control has the same 4,775 situations and answers as P1-FB. Only the note, which quotes the rejected action and gives the feedback, is removed. A seed is a separate training run on the same data with a different random start; it is not a checkpoint, which is a save made during one run. Every player played the 60 seen-room and the 60 unseen-room games. Seen-room games helped choose the checkpoints, so the conclusions rest on the unseen rooms.
 
 **Results: games won, of 60**
 
@@ -395,6 +395,7 @@ We used C2 and not C1 because these players write no reasoning for C1 to read.
 - With the rules, P1-FB beat the control 56 to 49 (8 / 1, p = 0.039). Seed 1 did not clearly do so (53 to 49, 6 / 2, p = 0.29).
 - The rules clearly helped seed 1 (46 to 53, 7 / 0, p = 0.016) but not seed 0 (53 to 56, 4 / 1, p = 0.38), which had little left to gain.
 - P1-FB alone beat the zero-shot 4B (53 to 40, 16 / 3, p = 0.004), at about 0.5 seconds per step against 68. The contest is unequal, because the 4B was not fine-tuned.
+- Removing the reason raised the share of rejected actions repeated from 1 of 185 (0.5%) to 66 of 275 (24%), although wins barely changed (56 against 55). So the reason may affect behaviour without a shown effect on winning.
 - The reason may still guide the second choice. With it, the rules also objected to the second choice in 88 of 185 alarms (48%); without it, in 204 of 275 (74%). The same rules judge both, and the games diverge after the first alarm, so this needs its own test.
 
 **What failed.** B4 told us little here. It raised no alarms in the seen rooms and alarms in only 3 unseen-room games. Its threshold was set on the 4B's games and, as planned, was not changed.

@@ -31,8 +31,11 @@ We fine-tuned Qwen3-0.6B to play. Final test, 60 games in unseen rooms:
 | P1-FB, second training seed | 46 | 53 | 3% |
 | Control: same data as P1-FB, without the notes | 48 | 49 | 90% |
 
+A *training seed* is a separate training run on the same data with a different random start. It is not a checkpoint, which is a save made during one run.
+
 - **Shown:** P1-FB with the rules beats P1 with the rules (corrected p < 0.0001), though P1-FB also had more training data. Training with feedback notes teaches the small agent to respond to a checker.
-- **Not shown:** that the notes improve play without a checker (53 against 48, corrected p = 0.45), or that the *reason* in a note matters for winning (56 against 55).
+- **Suggestive only:** the fairer test of the notes is against the control, which had the same data. With the rules, P1-FB won 56 against 49 (uncorrected p = 0.039), but the second seed won 53 against 49 (p = 0.29).
+- **Not shown:** that the notes improve play without a checker (53 against 48, corrected p = 0.45), or that the *reason* in a note matters for winning (56 against 55). Without the reason, P1-FB did repeat more rejected actions (24% against 0.5%).
 - The 4B was not fine-tuned, so this does not show that the 0.6B is the better model.
 
 ## Plan

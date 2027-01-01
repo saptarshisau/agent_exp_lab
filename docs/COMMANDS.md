@@ -19,6 +19,8 @@ Results table (works on partial results; the main tests appear once all unseen g
 ```bash
 python3 src/final/final_report.py
 ```
+It reads the saved games in `runs/` and rewrites `runs/final/report.json`. `runs/` is not in git, so this works only on the computer that
+holds the runs, not in a fresh clone or a cloud session.
 
 **Train + score all critics** (detached, ~22 h; rerun the same command after a stop: finished parts are skipped):
 ```bash
